@@ -6,6 +6,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { exec, one, value } from './db';
 import { setting, settingSet } from './settings';
+import { safeNext } from './next';
 import { PIN_ONLY_PAGES, REQUESTER_ONLY_PAGES, REQUESTER_PAGES, type Role } from './config';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
@@ -227,9 +228,13 @@ export async function getSession(): Promise<Session | null> {
 }
 
 /** Pasang di awal halaman admin. */
-export async function requireStaff(path?: string): Promise<Session> {
+export async function requireStaff(path?: string, back?: string): Promise<Session> {
   const s = await getSession();
-  if (!s) redirect('/admin/login');
+  // back = alamat halaman sebenarnya (mis. /admin/my-tickets/12), dibawa ke halaman login bila diizinkan safeNext().
+  if (!s) {
+    const next = safeNext(back ?? path);
+    redirect('/admin/login' + (next ? '?next=' + encodeURIComponent(next) : ''));
+  }
   // Halaman (Server Component) tidak bisa menyetel cookie pesan, jadi pengalihan lewat /denied (route handler).
   if (s.role === 'requester' && !(path && REQUESTER_PAGES.includes(path))) redirect('/denied?why=requester');
   if (s.role !== 'requester' && path && REQUESTER_ONLY_PAGES.includes(path)) redirect('/admin/tickets');

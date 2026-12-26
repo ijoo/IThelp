@@ -1,7 +1,7 @@
 // Detail Tiket Saya: percakapan dengan Tim IT (tanpa catatan internal), balas, buka lagi, konfirmasi selesai + nilai.
 // Hanya tiket milik akun yang login (myTicket memfilter requester_id). Form ke handler '/admin/my-tickets'.
-import { notFound } from 'next/navigation';
-import { readReopen, requireStaff, type Session } from '@/lib/auth';
+import { notFound, redirect } from 'next/navigation';
+import { getSession, readReopen, requireStaff, type Session } from '@/lib/auth';
 import { TICKET_STATUS } from '@/lib/config';
 import { RATING_LABEL, myTicket, type MyTicket } from '@/lib/my-tickets';
 import { NOTE_MAX } from '@/lib/tickets';
@@ -139,8 +139,12 @@ function Actions({ session, t, keep, lastTeam }: { session: Session; t: MyTicket
 }
 
 export default async function MyTicketPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireStaff('/admin/my-tickets');
-  const d = await myTicket(session.email!, int((await params).id));
+  const id = int((await params).id);
+  // Tim IT/superadmin yang membuka tautan pelapor (mis. dari email) langsung ke detail tiket staf.
+  const s = await getSession();
+  if (s && s.role !== 'requester' && id) redirect('/admin/tickets/' + id);
+  const session = await requireStaff('/admin/my-tickets', id ? '/admin/my-tickets/' + id : undefined);
+  const d = await myTicket(session.email!, id);
   if (!d) notFound();
   const { t, timeline } = d;
   const reopen = await readReopen<{ modal: string; data: Record<string, string>; error: string | null }>();

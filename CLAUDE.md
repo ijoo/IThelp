@@ -120,8 +120,11 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 - **Formulir publik `/lapor/kirim`** tidak punya sesi admin: wajib `sameOrigin` + `formTokenOk` + honeypot `website`
   + `rateAllowed` (hitung dengan `rateHit` hanya setelah berhasil). Bila pelapor login, `csrf` sesi juga dicek. Mode
   ditentukan `googleReady()`: sudah diatur → wajib login Google; belum → nama pelapor wajib.
-- **Login Google `next`:** hanya tujuan yang lolos `safeNext()` (halaman publik `/lapor`, `/kb`, `/tiket`). Jangan
-  longgarkan regex-nya ke URL bebas (open redirect).
+- **Login Google `next`:** hanya tujuan yang lolos `safeNext()` (`src/lib/next.ts`: halaman publik `/lapor`, `/kb`,
+  `/tiket`, dan `/admin/my-tickets[/<angka>]`). Jangan longgarkan regex-nya ke URL bebas (open redirect). Alurnya:
+  `requireStaff(path, back)` → `/admin/login?next=` → tombol Google `/auth/login?next=` → state OAuth → callback.
+  Uji di dev tanpa Google: `GOOGLE_AUTH_URL` + `GOOGLE_TOKEN_URL` ke server peniru (code = nonce), dan buka dev lewat
+  host `APP_URL` (`localhost`, bukan `127.0.0.1`: cookie state ikut host).
 - **Email:** kirim dari route handler lewat `after()` (next/server) supaya respons tidak menunggu SMTP; fungsi yang
   dipanggil di `after()` tidak boleh melempar (catat ke `logEvent('…', 'email', …)`). Subjek lewat `oneLine()`, isi HTML
   lewat `esc()`. Rahasia `mail_pass`/`mail_api_key` tidak pernah dirender ke halaman. Uji lokal: penangkap SMTP

@@ -2,6 +2,19 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.10.2 — 2026-12-26
+
+- **Tautan Tiket Saya kembali tepat ke tiketnya setelah login Google.** Sebelumnya pelapor yang mengklik "Tiket Saya"
+  di halaman status tiket (atau membuka `/admin/my-tickets/<nomor>` tanpa login) berakhir di Beranda dan harus
+  mencari tiketnya sendiri.
+  - Halaman status tiket: bila belum login, tautan langsung ke login Google dengan tujuan tiket itu.
+  - Halaman Tiket Saya tanpa login → halaman login membawa `?next=`, tombol "Masuk dengan Google" meneruskannya.
+    Halaman login yang dibuka saat sudah login langsung ke tujuan itu.
+  - Tim IT/superadmin yang membuka tautan Tiket Saya pelapor diarahkan ke detail tiket staf yang sama.
+  - `safeNext()` dipindah ke `src/lib/next.ts` dan kini juga menerima `/admin/my-tickets` dan `/admin/my-tickets/<angka>`
+    (tetap menolak URL luar dan halaman lain).
+- Diuji end-to-end di dev dengan peniru Google OAuth, termasuk penautan tiket lama saat pelapor pertama kali login.
+
 ## 0.10.1 — 2026-12-26
 
 Perbaikan hasil review kode.

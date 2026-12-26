@@ -64,6 +64,10 @@ Petugas tiket (atau semua Tim IT bila belum ada petugas) menerima email setiap a
 penilaian. Tiket yang dicatat dengan email pelapor sebelum akunnya ada ikut tampil setelah ia masuk dengan Google.
 Rata-rata penilaian tampil di Laporan.
 
+Tautan **Tiket Saya** di halaman status tiket (`/tiket/...`) dan tautan langsung `/admin/my-tickets/<nomor>` membawa
+pelapor ke login Google lalu kembali tepat ke tiket itu. Tim IT yang membuka tautan yang sama diarahkan ke detail
+tiket di menu Tiket.
+
 ## Tim IT, Laporan, dan Basis Pengetahuan
 
 - **Tim IT:** beban kerja tiap petugas (tiket aktif, lewat target, selesai 7/30 hari, rata-rata waktu selesai) dan

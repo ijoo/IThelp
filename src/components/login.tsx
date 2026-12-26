@@ -14,8 +14,8 @@ function GoogleMark() {
   );
 }
 
-export function ModernLogin({ id, google, pinSet, flash, pinError }: {
-  id: Identity; google: boolean; pinSet: boolean; flash: [string, string] | null; pinError: boolean;
+export function ModernLogin({ id, google, pinSet, flash, pinError, next = '' }: {
+  id: Identity; google: boolean; pinSet: boolean; flash: [string, string] | null; pinError: boolean; next?: string;
 }) {
   const year = new Date().getFullYear();
   const pinForm = !pinSet ? (
@@ -51,7 +51,7 @@ export function ModernLogin({ id, google, pinSet, flash, pinError }: {
           ) : null}
           {google ? (
             <>
-              <a className="btn ip-signin-google ip-signin-btn w-100" href="/auth/login"><GoogleMark />Masuk dengan Google</a>
+              <a className="btn ip-signin-google ip-signin-btn w-100" href={'/auth/login' + (next ? '?next=' + encodeURIComponent(next) : '')}><GoogleMark />Masuk dengan Google</a>
               <details className="ip-signin-more" open={pinError}>
                 <summary><span>atau masuk dengan PIN admin</span></summary>
                 {pinForm}

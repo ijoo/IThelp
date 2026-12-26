@@ -11,10 +11,10 @@ const { sign } = await import('../src/lib/auth');
 
 describe('safeNext (tujuan setelah login Google)', () => {
   it('menerima halaman publik', () => {
-    for (const p of ['/lapor', '/kb', '/kb/12', '/tiket/abc-DEF_123']) expect(safeNext(p)).toBe(p);
+    for (const p of ['/lapor', '/kb', '/kb/12', '/tiket/abc-DEF_123', '/admin/my-tickets', '/admin/my-tickets/42']) expect(safeNext(p)).toBe(p);
   });
   it('menolak URL luar dan halaman lain', () => {
-    for (const p of ['https://evil.example', '//evil.example', '/admin', '/lapor/../admin', '/lapor?x=1', '/kb/a/b', '', null, 5]) expect(safeNext(p)).toBe('');
+    for (const p of ['https://evil.example', '//evil.example', '/admin', '/lapor/../admin', '/lapor?x=1', '/kb/a/b', '/admin/my-tickets/abc', '/admin/my-tickets/1/x', '/admin/my-ticketsx', '/admin/tickets/1', '', null, 5]) expect(safeNext(p)).toBe('');
   });
 });
 

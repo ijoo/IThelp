@@ -25,6 +25,8 @@ export default async function TicketStatusPage({ params }: { params: Promise<{ t
   // waiting = masih diproses (menunggu jawaban pelapor); closed = sesudah selesai.
   const pos = { new: 0, in_progress: 1, waiting: 1, resolved: 2, closed: 2 }[t.status] ?? 0;
   const [label, cls] = TICKET_STATUS[t.status] ?? [t.status, 'text-bg-secondary'];
+  // Belum login: langsung ke login Google lalu kembali ke tiket ini di Tiket Saya (tujuan diizinkan safeNext()).
+  const myLink = session ? '/admin/my-tickets/' + t.id : '/auth/login?next=' + encodeURIComponent('/admin/my-tickets/' + t.id);
   return (
     <PublicShell id={id} session={session} active="" flash={flash} narrow>
       <div className="ip-pub-wrap ip-pub-page ip-pub-narrow">
@@ -46,14 +48,14 @@ export default async function TicketStatusPage({ params }: { params: Promise<{ t
           </ol>
           {t.status === 'waiting' ? (
             <div className="alert alert-warning">
-              <i className="ri-chat-history-line me-2" aria-hidden="true" />Tim IT menunggu jawaban atau konfirmasi dari Anda. {t.has_account ? <>Balas lewat <a href={'/admin/my-tickets/' + t.id}>Tiket Saya</a> (masuk dengan akun Google), atau hubungi</> : 'Hubungi'} Tim IT dengan menyebut nomor tiket {t.code}.
+              <i className="ri-chat-history-line me-2" aria-hidden="true" />Tim IT menunggu jawaban atau konfirmasi dari Anda. {t.has_account ? <>Balas lewat <a href={myLink}>Tiket Saya</a>{session ? '' : ' (masuk dengan akun Google)'}, atau hubungi</> : 'Hubungi'} Tim IT dengan menyebut nomor tiket {t.code}.
               {lastNote ? <div className="ip-pub-note mt-2">{lastNote.body}</div> : null}
             </div>
           ) : null}
           {t.status === 'resolved' && t.has_account ? (
             <div className="alert alert-success">
               <i className="ri-checkbox-circle-line me-2" aria-hidden="true" />Tim IT menandai tiket ini selesai. Konfirmasi dan beri penilaian lewat{' '}
-              <a href={'/admin/my-tickets/' + t.id}>Tiket Saya</a>, atau beri tahu bila masalahnya masih terjadi.
+              <a href={myLink}>Tiket Saya</a>, atau beri tahu bila masalahnya masih terjadi.
             </div>
           ) : null}
           <dl className="ip-pub-facts">

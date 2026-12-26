@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { googleConfig, googleRedirectUri, safeEqual, secureCookies, sign, unsign } from './auth';
+import { safeNext } from './next';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -18,11 +19,7 @@ const b64 = (b: Buffer) => b.toString('base64url');
 export type OAuthPurpose = 'login' | 'drive';
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
-/** Tujuan setelah login yang diizinkan: hanya halaman publik IThelp (bukan URL luar). */
-export function safeNext(next: unknown): string {
-  const n = typeof next === 'string' ? next : '';
-  return /^\/(lapor|kb|tiket)(\/[\w-]*)?$/.test(n) ? n : '';
-}
+export { safeNext };
 
 export async function googleAuthUrl(purpose: OAuthPurpose = 'login', next = ''): Promise<string> {
   const cfg = await googleConfig();
