@@ -2,6 +2,19 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.7.0 — 2026-12-26
+
+**Pengaturan > Kategori** (khusus superadmin): kelola kategori masalah yang dipilih pelapor di formulir tiket.
+
+- Tambah kategori dan ubah nama, **ikon** (dipilih dari 31 ikon siap pakai: komputer, Wi-Fi, printer, proyektor,
+  CCTV, akun, dll.), dan urutan tampil.
+- **Nonaktifkan** kategori: tidak tampil lagi di formulir `/lapor`, beranda publik, dan Basis Pengetahuan, tetapi
+  tiket lama tetap memakai kategori itu. Bisa diaktifkan lagi kapan saja.
+- **Hapus** hanya untuk kategori yang belum dipakai tiket/artikel.
+- Kategori aktif terakhir tidak bisa dinonaktifkan atau dihapus, karena pelapor wajib memilih kategori.
+- Nama tidak boleh dobel; tabel menampilkan jumlah tiket, tiket aktif, dan artikel per kategori. Perubahan dicatat
+  di Log.
+
 ## 0.6.0 — 2026-12-26
 
 **Menu Master Data dihapus; Jenjang pindah ke Pengaturan.**

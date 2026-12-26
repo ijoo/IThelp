@@ -4,7 +4,7 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.6.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+**Status v0.7.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
 dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu Tiket sudah jalan; menu Buat Tiket (staf), Tim IT,
 Laporan, dan kelola Basis Pengetahuan masih menampilkan halaman *Segera hadir* berisi rencana isinya, dan
 dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
@@ -55,7 +55,7 @@ Bila koneksi ke server SMTP gagal, penyedia VPS mungkin memblokir port SMTP. Cob
   serta kartu server (khusus superadmin).
 - **Tiket**: Semua Tiket, Baru, Diproses, Menunggu Pelapor, Selesai, Buat Tiket.
 - **Tim IT**, **Laporan**, **Basis Pengetahuan**.
-- **Pengaturan** (superadmin): Identitas & SSL, Pengguna & Peran, Jenjang, Login Google, Email (SMTP / SMTP2GO API), Backup &
+- **Pengaturan** (superadmin): Identitas & SSL, Pengguna & Peran, Kategori, Jenjang, Login Google, Email (SMTP / SMTP2GO API), Backup &
   Restore (lokal + Google Drive), Ganti PIN, Log.
 - Pelapor punya menu sendiri: Beranda, Buat Tiket, Tiket Saya, Basis Pengetahuan.
 

@@ -1,7 +1,7 @@
 // Kiriman form panel admin. Setiap handler mengembalikan alamat tujuan redirect.
 // Handler menu helpdesk (tiket, master data, dst.) ditambahkan di sini saat menunya dikerjakan.
 import { rmSync } from 'node:fs';
-import { ROLES, TICKET_STATUS } from './config';
+import { CATEGORY_ICONS, ROLES, TICKET_STATUS } from './config';
 import { exec, one, value, type Row } from './db';
 import { PIN_DENIED, createSession, setFlash, setReopen, pinMatches, pinSet, pinValidFormat, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
@@ -94,6 +94,64 @@ const handlers: Record<string, Handler> = {
       else await setReopen({ modal: '#user-modal', data: { id: id || '', email: str(c.form.email), name: str(c.form.name), role: str(c.form.role) }, error: e.message });
     }
     return '/admin/users';
+  },
+
+  // Pengaturan > Kategori: tambah/ubah (nama, ikon, urutan), aktif/nonaktif, hapus bila belum dipakai.
+  // Minimal satu kategori aktif harus tersisa: formulir /lapor mewajibkan kategori.
+  '/admin/categories': async (c) => {
+    requirePin(c);
+    const id = int(c.form.id);
+    const back = '/admin/categories';
+    const action = str(c.form.action);
+    const activeOthers = async () => (await value<number>('SELECT count(*)::int FROM categories WHERE active AND id <> ?', [id])) ?? 0;
+    if (action === 'toggle' || action === 'delete') {
+      const cat = await one<{ name: string; active: boolean; used: number }>(
+        `SELECT name::text AS name, active, (SELECT count(*)::int FROM tickets WHERE category_id = c.id) + (SELECT count(*)::int FROM kb_articles WHERE category_id = c.id) AS used
+         FROM categories c WHERE id = ?`, [id]);
+      if (!cat) throw new InventoryError('Kategori tidak ditemukan.');
+      if (cat.active && !(await activeOthers())) {
+        throw new InventoryError('Kategori ' + cat.name + ' adalah satu-satunya kategori aktif. Tambah atau aktifkan kategori lain dulu, karena pelapor wajib memilih kategori.');
+      }
+      if (action === 'delete') {
+        if (cat.used) throw new InventoryError('Kategori ' + cat.name + ' sudah dipakai ' + cat.used + ' tiket/artikel, jadi tidak bisa dihapus. Nonaktifkan saja supaya tidak tampil di formulir.');
+        await exec('DELETE FROM categories WHERE id = ?', [id]);
+        await logEvent('info', 'server', 'Kategori ' + cat.name + ' dihapus');
+        await setFlash('Kategori ' + cat.name + ' dihapus.');
+      } else {
+        await exec('UPDATE categories SET active = NOT active WHERE id = ?', [id]);
+        await logEvent('info', 'server', 'Kategori ' + cat.name + (cat.active ? ' dinonaktifkan' : ' diaktifkan'));
+        await setFlash(cat.active ? 'Kategori ' + cat.name + ' dinonaktifkan: tidak tampil lagi di formulir tiket. Tiket lama tetap memakai kategori ini.'
+          : 'Kategori ' + cat.name + ' diaktifkan lagi dan tampil di formulir tiket.');
+      }
+      return back;
+    }
+    const name = clean(c.form.name, 41);
+    const icon = str(c.form.icon);
+    const sortRaw = str(c.form.sort).trim();
+    try {
+      if (!name) throw new InventoryError('Nama kategori wajib diisi.');
+      if (name.length > 40) throw new InventoryError('Nama kategori paling banyak 40 karakter.');
+      if (!CATEGORY_ICONS.some(([k]) => k === icon)) throw new InventoryError('Pilih ikon dari daftar.');
+      if (sortRaw && !/^\d{1,3}$/.test(sortRaw)) throw new InventoryError('Urutan harus angka 0 sampai 999.');
+      const other = await value<number>('SELECT id FROM categories WHERE name = ?', [name]);
+      if (other && other !== id) throw new InventoryError('Kategori ' + name + ' sudah ada.');
+      const sort = sortRaw ? Number(sortRaw) : ((await value<number>('SELECT COALESCE(max(sort), 0) + 1 FROM categories')) ?? 1);
+      if (id) {
+        const old = await value<string>('SELECT name::text FROM categories WHERE id = ?', [id]);
+        if (!old) throw new InventoryError('Kategori tidak ditemukan.');
+        await exec('UPDATE categories SET name = ?, icon = ?, sort = ? WHERE id = ?', [name, icon, sort, id]);
+        await logEvent('info', 'server', 'Kategori ' + (old === name ? name : old + ' → ' + name) + ' diubah');
+        await setFlash('Kategori ' + name + ' disimpan.');
+      } else {
+        await exec('INSERT INTO categories (name, icon, sort) VALUES (?, ?, ?)', [name, icon, sort]);
+        await logEvent('info', 'server', 'Kategori ' + name + ' ditambahkan');
+        await setFlash('Kategori ' + name + ' ditambahkan dan langsung tampil di formulir tiket.');
+      }
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setReopen({ modal: '#category-modal', data: { id: id || '', name: str(c.form.name).slice(0, 60), icon, sort: sortRaw.slice(0, 5) }, error: e.message });
+    }
+    return back;
   },
 
   // Pengaturan > Jenjang: tambah, ubah (nama/urutan), hapus (hanya bila belum dipakai tiket/pengguna).

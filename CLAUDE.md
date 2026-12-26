@@ -12,7 +12,7 @@ Dokumen lain:
 
 **Status:** halaman publik (`/`, `/lapor`, `/tiket/<token>`, `/kb`) sejak v0.2.0, email (Pengaturan > Email) sejak
 v0.3.0, dan menu **Tiket** Tim IT (daftar per status + detail/tindak lanjut) sejak v0.5.0. Menu Master Data dihapus di v0.6.0;
-Jenjang dikelola di Pengaturan > Jenjang. Menu lain (Buat Tiket staf, Tiket Saya, Tim IT, Laporan, Basis Pengetahuan) masih placeholder "Segera hadir" (`PLACEHOLDERS` di
+Kategori dan Jenjang dikelola di Pengaturan (v0.7.0 / v0.6.0). Menu lain (Buat Tiket staf, Tiket Saya, Tim IT, Laporan, Basis Pengetahuan) masih placeholder "Segera hadir" (`PLACEHOLDERS` di
 `config.ts`); pengguna akan meminta isi menu satu per satu.
 
 ## Aturan wajib
@@ -52,6 +52,7 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/app/(admin)/admin/*` | Halaman panel (layout dengan sidebar). `page.tsx` = Dashboard (staf/pelapor) |
 | `src/app/(admin)/admin/[slug]/page.tsx` | Placeholder "Segera hadir" untuk slug di `PLACEHOLDERS`. Menu yang dikerjakan dapat folder sendiri (rute statis menang atas `[slug]`), lalu slug-nya dihapus dari `PLACEHOLDERS` |
 | `src/app/(admin)/admin/users` | Pengguna & Peran (superadmin): Tim IT / Pelapor, aktif/nonaktif |
+| `src/app/(admin)/admin/categories` | Pengaturan > Kategori (superadmin): nama, ikon (`CATEGORY_ICONS` di `config.ts`, divalidasi server), urutan, aktif/nonaktif, hapus bila belum dipakai; minimal satu kategori aktif; handler `'/admin/categories'` |
 | `src/app/(admin)/admin/levels` | Pengaturan > Jenjang (superadmin): tambah/ubah nama & urutan, hapus bila belum dipakai; handler `'/admin/levels'` |
 | `src/app/(plain)` | Halaman publik (`page.tsx` = `/`, `lapor/`, `lapor/kirim/route.ts`, `tiket/[token]`, `kb/`), login, `/setup` |
 | `src/app/do/[...path]/route.ts` | **Semua POST form panel** → handler di `src/lib/actions.ts` (key = path halaman) |

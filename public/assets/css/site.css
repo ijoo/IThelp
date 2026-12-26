@@ -207,3 +207,12 @@
 .ip-tk-facts dd { margin: 0; overflow-wrap: anywhere; }
 a.ip-dash-ticket-subject { text-decoration: none; display: block; }
 a.ip-dash-ticket-subject:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- Pengaturan > Kategori */
+.ip-cat-icon { color: var(--ip-primary); font-size: 1.125rem; vertical-align: -2px; }
+html[data-bs-theme="dark"] .ip-cat-icon { color: var(--ipd-accent); }
+.ip-icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: .375rem; }
+.ip-icon-pick .btn { width: 100%; aspect-ratio: 1; padding: 0; font-size: 1.25rem; border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); color: var(--ip-text); }
+.ip-icon-pick .btn:hover { background: var(--bs-tertiary-bg); }
+.ip-icon-pick .btn-check:checked + .btn { background: var(--ip-primary); border-color: var(--ip-primary); color: #fff; }
+.ip-icon-pick .btn-check:focus-visible + .btn { outline: 2px solid var(--ip-primary); outline-offset: 2px; }

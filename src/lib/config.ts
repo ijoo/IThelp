@@ -70,6 +70,7 @@ export const STAFF_MENU: MenuItem[] = [
   { label: 'Pengaturan', icon: 'ri-settings-3-line', children: [
     { label: 'Identitas & SSL', url: '/admin/identity', icon: 'ri-building-line' },
     { label: 'Pengguna & Peran', url: '/admin/users', icon: 'ri-shield-user-line' },
+    { label: 'Kategori', url: '/admin/categories', icon: 'ri-price-tag-3-line' },
     { label: 'Jenjang', url: '/admin/levels', icon: 'ri-node-tree' },
     { label: 'Login Google', url: '/admin/google', icon: 'ri-google-line' },
     { label: 'Email', url: '/admin/email', icon: 'ri-mail-settings-line' },
@@ -93,4 +94,17 @@ export const REQUESTER_PAGES = REQUESTER_MENU.map((m) => m.url!);
 export const REQUESTER_ONLY_PAGES = ['/admin/my-tickets'];
 
 /** Halaman yang hanya bisa dibuka setelah masuk dengan PIN. */
-export const PIN_ONLY_PAGES = ['/admin/identity', '/admin/users', '/admin/levels', '/admin/google', '/admin/email', '/admin/backup', '/admin/pin', '/admin/logs'];
+export const PIN_ONLY_PAGES = ['/admin/identity', '/admin/users', '/admin/categories', '/admin/levels', '/admin/google', '/admin/email', '/admin/backup', '/admin/pin', '/admin/logs'];
+
+/** Pilihan ikon kategori masalah (Pengaturan > Kategori). Hanya ikon dari daftar ini yang diterima server. */
+export const CATEGORY_ICONS: [icon: string, label: string][] = [
+  ['ri-computer-line', 'Komputer'], ['ri-macbook-line', 'Laptop'], ['ri-smartphone-line', 'Ponsel'], ['ri-tablet-line', 'Tablet'],
+  ['ri-apps-line', 'Aplikasi'], ['ri-window-line', 'Sistem operasi'], ['ri-code-box-line', 'Program'], ['ri-shield-check-line', 'Keamanan'],
+  ['ri-wifi-line', 'Wi-Fi'], ['ri-global-line', 'Internet'], ['ri-router-line', 'Jaringan'], ['ri-server-line', 'Server'],
+  ['ri-account-circle-line', 'Akun'], ['ri-mail-line', 'Email'], ['ri-lock-password-line', 'Password'], ['ri-google-line', 'Google'],
+  ['ri-printer-line', 'Printer'], ['ri-scan-line', 'Scanner'], ['ri-projector-line', 'Proyektor'], ['ri-tv-2-line', 'Layar / TV'],
+  ['ri-mic-line', 'Audio'], ['ri-camera-line', 'Kamera / CCTV'], ['ri-phone-line', 'Telepon'], ['ri-keyboard-line', 'Periferal'],
+  ['ri-database-2-line', 'Data'], ['ri-cloud-line', 'Cloud'], ['ri-plug-line', 'Listrik'], ['ri-tools-line', 'Perbaikan'],
+  ['ri-shopping-cart-line', 'Pengadaan'], ['ri-graduation-cap-line', 'Pembelajaran'], ['ri-question-line', 'Lainnya'],
+];
+
