@@ -2,6 +2,7 @@
 // (untuk VPS yang memblokir port SMTP). Dipakai untuk mengirim nomor tiket ke pelapor.
 import nodemailer from 'nodemailer';
 import { appUrl } from './auth';
+import { column } from './db';
 import { settings, settingSet, identity } from './settings';
 import { InventoryError, validEmail } from './util';
 
@@ -40,10 +41,13 @@ export const SECURITY_LABEL: Record<Security, string> = {
 export type MailConfig = {
   enabled: boolean; provider: string; host: string; port: number; security: Security; user: string; pass: string; apiKey: string;
   fromEmail: string; fromName: string; replyTo: string; notifyTicket: boolean;
+  notifyTeam: boolean; teamExtra: string[];
 };
 
+export const TEAM_EXTRA_MAX = 10;
+
 const KEYS = ['mail_enabled', 'mail_provider', 'mail_host', 'mail_port', 'mail_security', 'mail_user', 'mail_pass', 'mail_api_key',
-  'mail_from_email', 'mail_from_name', 'mail_reply_to', 'mail_notify_ticket'];
+  'mail_from_email', 'mail_from_name', 'mail_reply_to', 'mail_notify_ticket', 'mail_notify_team', 'mail_team_extra'];
 
 export async function mailConfig(): Promise<MailConfig> {
   const s = await settings(KEYS);
@@ -55,6 +59,8 @@ export async function mailConfig(): Promise<MailConfig> {
     user: s.mail_user ?? '', pass: s.mail_pass ?? '', apiKey: s.mail_api_key ?? '',
     fromEmail: s.mail_from_email ?? '', fromName: s.mail_from_name ?? '', replyTo: s.mail_reply_to ?? '',
     notifyTicket: s.mail_notify_ticket !== '0',
+    notifyTeam: s.mail_notify_team !== '0',
+    teamExtra: splitEmails(s.mail_team_extra ?? ''),
   };
 }
 
@@ -71,10 +77,23 @@ export function mailIncomplete(c: MailConfig): string | null {
   return null;
 }
 
-/** Siap kirim nomor tiket: aktif, lengkap, dan pengiriman nomor tiket tidak dimatikan. */
+/** Daftar email dari teks (dipisah koma, titik koma, spasi, atau baris baru); huruf kecil, tanpa duplikat. */
+export function splitEmails(s: string): string[] {
+  return [...new Set(s.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+}
+
+/** Siap kirim nomor tiket ke pelapor: aktif, lengkap, dan pengiriman nomor tiket tidak dimatikan. */
 export async function mailReady(): Promise<boolean> {
   const c = await mailConfig();
   return c.enabled && c.notifyTicket && mailIncomplete(c) === null;
+}
+
+/** Penerima pemberitahuan tiket baru: email semua Tim IT aktif + alamat tambahan. Kosong = tidak dikirim. */
+export async function teamRecipients(c?: MailConfig): Promise<string[]> {
+  const cfg = c ?? (await mailConfig());
+  if (!cfg.enabled || !cfg.notifyTeam || mailIncomplete(cfg)) return [];
+  const agents = await column<string>("SELECT email::text FROM users WHERE role = 'agent' AND active ORDER BY email");
+  return [...new Set([...agents.map((e) => e.toLowerCase()), ...cfg.teamExtra])].filter(validEmail).slice(0, 50);
 }
 
 export async function mailSave(form: Record<string, unknown>): Promise<void> {
@@ -85,12 +104,17 @@ export async function mailSave(form: Record<string, unknown>): Promise<void> {
   const fromEmail = str('from_email', 120).toLowerCase();
   const replyTo = str('reply_to', 120).toLowerCase();
   if (fromEmail && !validEmail(fromEmail)) throw new InventoryError('Alamat email pengirim tidak valid.');
+  const extra = splitEmails(String(form.team_extra ?? '').slice(0, 2000));
+  const badExtra = extra.find((e) => !validEmail(e));
+  if (badExtra) throw new InventoryError('Alamat tambahan Tim IT tidak valid: ' + badExtra);
+  if (extra.length > TEAM_EXTRA_MAX) throw new InventoryError('Alamat tambahan Tim IT paling banyak ' + TEAM_EXTRA_MAX + '.');
   if (replyTo && !validEmail(replyTo)) throw new InventoryError('Alamat balasan (Reply-To) tidak valid.');
   if (MAIL_PRESETS[provider].transport === 'smtp' && str('host') && !/^[a-z0-9.-]+$/i.test(str('host'))) throw new InventoryError('Host SMTP tidak valid.');
   if (MAIL_PRESETS[provider].transport === 'smtp' && str('port') && !(port > 0 && port < 65536)) throw new InventoryError('Port SMTP harus 1 sampai 65535.');
   const values: Record<string, string> = {
     mail_enabled: form.enabled ? '1' : '0',
     mail_notify_ticket: form.notify_ticket ? '1' : '0',
+    mail_notify_team: form.notify_team ? '1' : '0',
     mail_provider: provider,
     mail_host: str('host', 120).toLowerCase(),
     mail_port: port ? String(port) : '',
@@ -99,6 +123,7 @@ export async function mailSave(form: Record<string, unknown>): Promise<void> {
     mail_from_email: fromEmail,
     mail_from_name: str('from_name', 80),
     mail_reply_to: replyTo,
+    mail_team_extra: extra.join(', '),
   };
   // Rahasia tidak pernah ditampilkan lagi: kosong = tetap yang lama; centang "hapus" = kosongkan.
   if (str('pass', 500)) values.mail_pass = str('pass', 500);
@@ -110,7 +135,8 @@ export async function mailSave(form: Record<string, unknown>): Promise<void> {
   if (c.enabled && mailIncomplete(c)) throw new InventoryError('Pengaturan disimpan, tetapi email belum bisa dikirim: ' + mailIncomplete(c));
 }
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+/** to: satu atau beberapa alamat; replyTo menggantikan Reply-To dari pengaturan (mis. email pelapor untuk email Tim IT). */
+export type Mail = { to: string | string[]; subject: string; text: string; html: string; replyTo?: string };
 
 function fromHeader(c: MailConfig, appName: string): string {
   const name = (c.fromName || appName).replace(/["\r\n]/g, '');
@@ -122,9 +148,12 @@ export async function sendMail(m: Mail, c?: MailConfig): Promise<void> {
   const cfg = c ?? (await mailConfig());
   const missing = mailIncomplete(cfg);
   if (missing) throw new InventoryError(missing);
-  if (!validEmail(m.to)) throw new InventoryError('Alamat tujuan tidak valid: ' + m.to);
+  const to = Array.isArray(m.to) ? m.to : [m.to];
+  const bad = to.find((x) => !validEmail(x));
+  if (!to.length || bad) throw new InventoryError('Alamat tujuan tidak valid: ' + (bad ?? '(kosong)'));
+  const replyTo = m.replyTo && validEmail(m.replyTo) ? m.replyTo : cfg.replyTo;
   const { appName } = await identity();
-  if (isApi(cfg)) return sendSmtp2goApi(cfg, m, appName);
+  if (isApi(cfg)) return sendSmtp2goApi(cfg, { ...m, to, replyTo }, appName);
   const transport = nodemailer.createTransport({
     host: cfg.host,
     port: cfg.port,
@@ -136,7 +165,7 @@ export async function sendMail(m: Mail, c?: MailConfig): Promise<void> {
   });
   try {
     await transport.sendMail({
-      from: fromHeader(cfg, appName), to: m.to, replyTo: cfg.replyTo || undefined, subject: m.subject, text: m.text, html: m.html,
+      from: fromHeader(cfg, appName), to, replyTo: replyTo || undefined, subject: m.subject, text: m.text, html: m.html,
     });
   } catch (e) {
     throw new InventoryError(smtpError(e));
@@ -167,8 +196,8 @@ async function sendSmtp2goApi(c: MailConfig, m: Mail, appName: string): Promise<
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Smtp2go-Api-Key': c.apiKey },
       body: JSON.stringify({
-        sender: fromHeader(c, appName), to: [m.to], subject: m.subject, text_body: m.text, html_body: m.html,
-        ...(c.replyTo ? { custom_headers: [{ header: 'Reply-To', value: c.replyTo }] } : {}),
+        sender: fromHeader(c, appName), to: Array.isArray(m.to) ? m.to : [m.to], subject: m.subject, text_body: m.text, html_body: m.html,
+        ...(m.replyTo ? { custom_headers: [{ header: 'Reply-To', value: m.replyTo }] } : {}),
       }),
       signal: AbortSignal.timeout(20000),
     });
@@ -244,4 +273,55 @@ export async function testMail(to: string): Promise<Mail> {
   const text = `Email uji dari ${id.appName} (${id.school}).\n\nBila email ini sampai, pengaturan email sudah benar dan nomor tiket bisa dikirim ke pelapor.\n\nWaktu kirim: ${new Date().toLocaleString('id-ID', { timeZone: process.env.TZ || 'Asia/Jakarta' })}`;
   const html = `<!doctype html><html lang="id"><body style="font-family:Arial,Helvetica,sans-serif;color:#1F2A3D"><p><strong>Email uji dari ${esc(id.appName)}</strong> (${esc(id.school)}).</p><p>Bila email ini sampai, pengaturan email sudah benar dan nomor tiket bisa dikirim ke pelapor.</p></body></html>`;
   return { to, subject, text, html };
+}
+
+export type TeamMailData = TicketMailData & {
+  email: string; contact: string; location: string; level: string; source: 'web' | 'google' | 'staff'; createdAt: string;
+};
+
+/** Pemberitahuan tiket baru untuk Tim IT. Reply-To = email pelapor (bila ada), jadi Tim IT bisa membalas langsung. */
+export async function ticketNewTeamMail(to: string[], t: TeamMailData): Promise<Mail> {
+  const id = await identity();
+  const dashboard = appUrl() + '/admin';
+  const status = appUrl() + '/tiket/' + t.token;
+  const who = t.name + (t.source === 'google' ? ' (akun Google)' : ' (tanpa login)');
+  const subject = oneLine(`[${t.code}] Tiket baru: ${t.subject}`);
+  const facts: [string, string][] = [
+    ['Pelapor', who], ['Email', t.email || '-'], ['No. HP / WA', t.contact || '-'], ['Kategori', t.category || '-'],
+    ['Lokasi', t.location || '-'], ['Jenjang', t.level || '-'], ['Dikirim', t.createdAt],
+  ];
+  const text = [
+    `Tiket baru masuk di ${id.appName}.`,
+    '',
+    `Nomor tiket : ${t.code}`,
+    `Judul       : ${t.subject}`,
+    ...facts.map(([k, v]) => `${k.padEnd(12)}: ${v}`),
+    '',
+    'Uraian:',
+    t.description,
+    '',
+    `Tangani di Dashboard: ${dashboard}`,
+    `Halaman status (yang dilihat pelapor): ${status}`,
+    t.email ? '\nBalas email ini untuk menghubungi pelapor langsung.' : '',
+    '',
+    `${id.appName} · ${id.school}`,
+  ].join('\n');
+  const row = (k: string, v: string) => `<tr><td style="padding:5px 12px 5px 0;color:#5E6B7E;width:110px;vertical-align:top">${esc(k)}</td><td style="padding:5px 0;color:#102245">${esc(v)}</td></tr>`;
+  const html = `<!doctype html><html lang="id"><body style="margin:0;background:#F5F7FB;font-family:Arial,Helvetica,sans-serif;color:#1F2A3D">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F7FB;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #E1E7EF;border-radius:14px;overflow:hidden">
+<tr><td style="background:#102245;color:#ffffff;padding:16px 24px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8">Tiket baru · ${esc(id.appName)}</div>
+<div style="font-size:20px;font-weight:700;margin-top:2px">${esc(t.code)}</div></td></tr>
+<tr><td style="padding:22px 24px">
+<h1 style="margin:0 0 14px;font-size:18px;color:#102245">${esc(t.subject)}</h1>
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;margin:0 0 16px">${facts.map(([k, v]) => row(k, v)).join('')}</table>
+<div style="font-size:12px;color:#5E6B7E;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">Uraian</div>
+<div style="white-space:pre-line;font-size:14px;line-height:1.6;padding:12px 14px;background:#F0F4FA;border-radius:10px;margin:0 0 20px">${esc(t.description)}</div>
+<p style="margin:0 0 8px"><a href="${esc(dashboard)}" style="display:inline-block;background:#034EA2;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:600">Buka Dashboard</a>
+&nbsp; <a href="${esc(status)}" style="color:#034EA2;font-size:13px">Lihat halaman status</a></p>
+${t.email ? '<p style="margin:12px 0 0;font-size:13px;color:#5E6B7E">Balas email ini untuk menghubungi pelapor langsung.</p>' : ''}
+</td></tr>
+<tr><td style="padding:12px 24px;border-top:1px solid #E1E7EF;font-size:12px;color:#5E6B7E">Pemberitahuan otomatis untuk Tim IT ${esc(id.school)}. Atur di Pengaturan &gt; Email.</td></tr>
+</table></td></tr></table></body></html>`;
+  return { to, subject, text, html, replyTo: t.email || undefined };
 }

@@ -2,6 +2,20 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.4.0 — 2026-12-26
+
+**Email pemberitahuan tiket baru ke Tim IT.**
+
+- Pilihan baru di **Pengaturan > Email**: "Beri tahu Tim IT setiap ada tiket baru" (bawaan aktif, berlaku bila email
+  diaktifkan).
+- **Penerima:** semua pengguna Tim IT yang aktif di Pengguna & Peran, ditambah **alamat tambahan** (maks. 10,
+  dipisah koma), misalnya kotak surat bersama. Alamat yang dobel dikirim sekali; akun nonaktif tidak ikut.
+- **Isi email:** nomor tiket, judul, pelapor (akun Google/tanpa login), email, No. HP/WA, kategori, lokasi,
+  jenjang, waktu kirim, uraian lengkap, tombol **Buka Dashboard**, dan tautan halaman status.
+- **Reply-To** diisi email pelapor (bila ada), jadi Tim IT cukup membalas email untuk menghubungi pelapor.
+- Dikirim di latar belakang seperti email ke pelapor. Hasilnya (beserta daftar penerima) tercatat di Log sumber Email.
+- Kotak status halaman Email kini merangkum kedua pengiriman dan jumlah penerima Tim IT.
+
 ## 0.3.0 — 2026-12-26
 
 **Email nomor tiket ke pelapor**, diatur di menu baru **Pengaturan > Email** (khusus superadmin).

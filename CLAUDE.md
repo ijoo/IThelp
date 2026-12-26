@@ -58,7 +58,7 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/app/denied/route.ts` | Pasang pesan "akses ditolak" lalu redirect (Server Component tidak bisa set cookie) |
 | `src/lib/db.ts` | Helper SQL: `all`, `one`, `value`, `column`, `exec`, `insert`, `tx` |
 | `src/lib/helpdesk.ts` | Query helpdesk: Dashboard, `createTicket` (nomor `HD-YYMM-NNNN` di `tx()`), `rateAllowed`/`rateHit`, `ticketByToken`, KB publik. Logika tiket lain ditambahkan di sini |
-| `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, isi email `ticketReceivedMail` |
+| `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, `teamRecipients` (Tim IT aktif + `mail_team_extra`), isi email `ticketReceivedMail` (pelapor) dan `ticketNewTeamMail` (Tim IT, Reply-To = pelapor) |
 | `src/lib/public.ts` | Halaman publik: `formToken`/`formTokenOk` (token formulir tanpa sesi), `reportMode()` (mode `google`/`name` + pelapor yang login) |
 | `src/components/public.tsx` | `PublicShell` (header/nav/footer halaman publik); gaya di `public/assets/css/public.css` |
 | `src/lib/actions.ts` | Handler form, dibungkus `guard()` (InventoryError → flash merah) |

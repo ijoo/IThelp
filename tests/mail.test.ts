@@ -7,10 +7,10 @@ vi.mock('../src/lib/settings', () => ({
   settings: async () => ({}), settingSet: async () => {},
 }));
 
-const { MAIL_PRESETS, mailIncomplete, smtpError, ticketReceivedMail } = await import('../src/lib/mail');
+const { MAIL_PRESETS, mailIncomplete, smtpError, splitEmails, ticketNewTeamMail, ticketReceivedMail } = await import('../src/lib/mail');
 
 const base = { enabled: true, provider: 'smtp2go', host: 'mail.smtp2go.com', port: 587, security: 'starttls' as const, user: 'u', pass: 'p', apiKey: '',
-  fromEmail: 'helpdesk@ipeka.sch.id', fromName: '', replyTo: '', notifyTicket: true };
+  fromEmail: 'helpdesk@ipeka.sch.id', fromName: '', replyTo: '', notifyTicket: true, notifyTeam: true, teamExtra: [] as string[] };
 
 describe('pilihan penyedia', () => {
   it('setiap preset SMTP punya host/port/keamanan, kecuali SMTP lain', () => {
@@ -56,5 +56,31 @@ describe('ticketReceivedMail', () => {
     expect(m.html).toContain('Printer &lt;b&gt;rusak&lt;/b&gt;');
     expect(m.html).toContain('Sekolah &lt;IPEKA&gt;');
     expect(m.html).not.toContain('<b>rusak');
+  });
+});
+
+describe('splitEmails', () => {
+  it('memisah koma/titik koma/spasi/baris, huruf kecil, tanpa duplikat', () => {
+    expect(splitEmails(' A@x.id, b@x.id;\nc@x.id  a@x.id ')).toEqual(['a@x.id', 'b@x.id', 'c@x.id']);
+    expect(splitEmails('')).toEqual([]);
+  });
+});
+
+describe('ticketNewTeamMail', () => {
+  const data = { code: 'HD-2612-0009', token: 'tok9', subject: 'WiFi mati', category: 'Jaringan / Internet', name: 'Pak <Joko>',
+    description: 'Baris 1\n<script>x</script>', email: 'joko@contoh.com', contact: '0812', location: 'Lab', level: 'SH', source: 'web' as const, createdAt: '2026-12-26 10:00' };
+  it('ke banyak penerima, Reply-To = email pelapor, isi lengkap dan aman', async () => {
+    const m = await ticketNewTeamMail(['a@ipeka.sch.id', 'b@ipeka.sch.id'], data);
+    expect(m.to).toEqual(['a@ipeka.sch.id', 'b@ipeka.sch.id']);
+    expect(m.replyTo).toBe('joko@contoh.com');
+    expect(m.subject).toBe('[HD-2612-0009] Tiket baru: WiFi mati');
+    for (const s of ['Pak <Joko> (tanpa login)', '0812', 'Lab', 'SH', 'Baris 1', '/admin']) expect(m.text).toContain(s);
+    expect(m.html).toContain('&lt;script&gt;');
+    expect(m.html).not.toContain('<script>');
+  });
+  it('tanpa email pelapor: tanpa Reply-To khusus', async () => {
+    const m = await ticketNewTeamMail(['a@ipeka.sch.id'], { ...data, email: '' });
+    expect(m.replyTo).toBeUndefined();
+    expect(m.text).not.toContain('Balas email ini');
   });
 });

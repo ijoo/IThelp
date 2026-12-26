@@ -4,7 +4,7 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.3.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+**Status v0.4.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
 dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu panel Tim IT (Tiket, Master Data,
 Tim IT, Laporan, kelola Basis Pengetahuan) masih menampilkan halaman *Segera hadir* berisi rencana isinya, dan
 dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
@@ -30,7 +30,9 @@ Atur di **Pengaturan > Email** (login PIN):
 3. Simpan, lalu **Kirim email uji**.
 4. Centang **Aktifkan email**.
 
-Setelah aktif, pelapor menerima email berisi nomor tiket dan tautan status setiap kali mengirim tiket. Tujuannya
+Setelah aktif, pelapor menerima email berisi nomor tiket dan tautan status setiap kali mengirim tiket. Tim IT juga
+menerima pemberitahuan tiket baru (semua Tim IT aktif + alamat tambahan, bisa dimatikan); balas email itu untuk
+menghubungi pelapor langsung. Tujuannya
 email akun Google pelapor, atau kolom Email di formulir bila Login Google belum diatur. Hasil setiap pengiriman ada
 di Pengaturan > Log (sumber Email).
 

@@ -8,7 +8,7 @@ import { formTokenOk, reportMode } from '@/lib/public';
 import { logEvent } from '@/lib/log';
 import { setupDone } from '@/lib/settings';
 import { InventoryError, clean, cleanRequired, int, len, str, validEmail } from '@/lib/util';
-import { mailReady, sendMail, ticketReceivedMail, type TicketMailData } from '@/lib/mail';
+import { mailReady, sendMail, teamRecipients, ticketNewTeamMail, ticketReceivedMail, type TeamMailData, type TicketMailData } from '@/lib/mail';
 import { exec, value } from '@/lib/db';
 import { after } from 'next/server';
 
@@ -73,10 +73,17 @@ export async function POST(req: Request) {
       { actor: reporter ? reporter.email : name });
     // Email nomor tiket dikirim setelah respons (pelapor tidak menunggu server SMTP). Hasilnya dicatat di Log.
     const mailOn = email !== '' && (await mailReady());
-    if (mailOn) {
+    const team = await teamRecipients();
+    if (mailOn || team.length) {
       const categoryName = (await value<string>('SELECT name::text FROM categories WHERE id = ?', [categoryId])) ?? '';
       const data = { code: t.code, token: t.token, subject, category: categoryName, name: reporter ? reporter.name : name, description };
-      after(() => sendTicketMail(t.id, email, data));
+      if (mailOn) after(() => sendTicketMail(t.id, email, data));
+      if (team.length) {
+        const levelName = levelId ? ((await value<string>('SELECT name::text FROM levels WHERE id = ?', [levelId])) ?? '') : '';
+        const createdAt = new Date().toLocaleString('id-ID', { timeZone: process.env.TZ || 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' });
+        const teamData: TeamMailData = { ...data, email, contact, location, level: levelName, source: reporter ? 'google' : 'web', createdAt };
+        after(() => sendTeamMail(team, teamData));
+      }
     }
     await setFlash('Tiket ' + t.code + ' terkirim. Tim IT akan menindaklanjutinya.'
       + (mailOn ? ' Nomor tiket juga dikirim ke ' + email + '.' : '') + ' Simpan tautan halaman ini untuk memantau statusnya.');
@@ -95,5 +102,16 @@ async function sendTicketMail(ticketId: number, to: string, data: TicketMailData
     await logEvent('info', 'email', 'Nomor tiket ' + data.code + ' dikirim ke ' + to, '', { actor: to });
   } catch (e) {
     await logEvent('error', 'email', 'Gagal mengirim nomor tiket ' + data.code + ' ke ' + to, String((e as Error)?.message ?? e), { actor: to });
+  }
+}
+
+/** Pemberitahuan tiket baru ke Tim IT (satu email ke semua penerima); tidak pernah melempar. */
+async function sendTeamMail(to: string[], data: TeamMailData): Promise<void> {
+  const list = to.join(', ');
+  try {
+    await sendMail(await ticketNewTeamMail(to, data));
+    await logEvent('info', 'email', 'Pemberitahuan tiket baru ' + data.code + ' dikirim ke Tim IT (' + to.length + ' penerima)', list);
+  } catch (e) {
+    await logEvent('error', 'email', 'Gagal mengirim pemberitahuan tiket baru ' + data.code + ' ke Tim IT', String((e as Error)?.message ?? e) + '\nPenerima: ' + list);
   }
 }

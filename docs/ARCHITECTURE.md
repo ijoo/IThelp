@@ -132,13 +132,17 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 **Email** (`src/lib/mail.ts`, halaman `admin/email`, handler `'/admin/email'`)
 - Pengaturan di tabel `settings`: `mail_enabled`, `mail_notify_ticket`, `mail_provider`, `mail_host`, `mail_port`,
   `mail_security` (`starttls`/`ssl`/`none`), `mail_user`, `mail_pass`, `mail_api_key`, `mail_from_email`,
-  `mail_from_name`, `mail_reply_to`. Password/API Key kosong saat simpan = nilai lama dipertahankan.
+  `mail_from_name`, `mail_reply_to`, `mail_notify_team`, `mail_team_extra` (daftar dipisah koma). Password/API Key
+  kosong saat simpan = nilai lama dipertahankan.
 - Transport: `MAIL_PRESETS[provider].transport` bernilai `smtp` (nodemailer: `secure` untuk SSL, `requireTLS` untuk
   STARTTLS, batas waktu 15/30 detik) atau `api` (POST JSON ke `https://api.smtp2go.com/v3/email/send` dengan header
   `X-Smtp2go-Api-Key`; URL bisa diganti `SMTP2GO_API_URL` untuk pengujian).
 - Nomor tiket: `/lapor/kirim` menyimpan `tickets.requester_email` (akun Google atau kolom formulir). Bila `mailReady()`,
   `after(() => sendTicketMail(...))` mengirim `ticketReceivedMail()`; berhasil = `tickets.mail_sent_at` + log info,
   gagal = log error dengan penyebab dari `smtpError()`.
+- Tim IT: `teamRecipients()` = email `users` role `agent` yang aktif + `mail_team_extra`, unik, maks. 50; kosong bila
+  email nonaktif/`mail_notify_team=0`. `/lapor/kirim` mengirim **satu** email `ticketNewTeamMail()` ke semuanya lewat
+  `after()`, dengan `Mail.replyTo` = email pelapor (menggantikan Reply-To pengaturan).
 
 **Pengguna & Peran** (`admin/users/page.tsx`, handler `'/admin/users'`)
 - Tambah/ubah email (harus domain sekolah bila domain diatur), peran Tim IT/Pelapor, dan `toggle` aktif.
@@ -190,6 +194,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.4.0 | Pemberitahuan tiket baru ke Tim IT (Tim IT aktif + alamat tambahan, Reply-To pelapor) |
 | v0.3.0 | Email nomor tiket ke pelapor; SMTP dengan preset penyedia + SMTP2GO API (untuk VPS yang memblokir port SMTP); dikirim lewat `after()` |
 | v0.2.0 | Halaman publik: tiket wajib login Google bila sudah diatur, nama pelapor bila belum; tautan status rahasia; KB publik |
 | v0.1.0 | Kerangka dari ITinv v2.17.1. Peran Superadmin (PIN) / Tim IT / Pelapor; pelapor dibuat otomatis dari domain sekolah. Port internal 3001 supaya bisa berdampingan dengan ITinv. Inventaris, Trash, impor CSV, dan halaman cetak tidak dibawa |

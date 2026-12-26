@@ -2,16 +2,18 @@
 // Dipakai untuk mengirim nomor tiket ke pelapor setelah tiket dikirim dari /lapor.
 import { requireStaff } from '@/lib/auth';
 import { all } from '@/lib/db';
-import { MAIL_PRESETS, SECURITY_LABEL, isApi, mailConfig, mailIncomplete, type Security } from '@/lib/mail';
+import { MAIL_PRESETS, SECURITY_LABEL, TEAM_EXTRA_MAX, isApi, mailConfig, mailIncomplete, type Security } from '@/lib/mail';
 import { AdminPage, Csrf, json } from '@/components/ui';
 
 export default async function EmailPage() {
   const session = await requireStaff('/admin/email');
-  const [c, recent] = await Promise.all([
+  const [c, recent, agents] = await Promise.all([
     mailConfig(),
     all<{ at: string; level: string; message: string; detail: string }>(
-      "SELECT to_char(at AT TIME ZONE current_setting('TimeZone'), 'YYYY-MM-DD HH24:MI') AS at, level, message, detail FROM app_logs WHERE source = 'email' ORDER BY at DESC LIMIT 5"),
+      "SELECT to_char(at AT TIME ZONE current_setting('TimeZone'), 'YYYY-MM-DD HH24:MI') AS at, level, message, detail FROM app_logs WHERE source = 'email' ORDER BY id DESC LIMIT 5"),
+    all<{ email: string; name: string }>("SELECT email::text AS email, name FROM users WHERE role = 'agent' AND active ORDER BY name, email"),
   ]);
+  const teamCount = new Set([...agents.map((a) => a.email.toLowerCase()), ...c.teamExtra]).size;
   const missing = mailIncomplete(c);
   const api = isApi(c);
   const preset = MAIL_PRESETS[c.provider];
@@ -22,8 +24,11 @@ export default async function EmailPage() {
   const presetData = Object.fromEntries(Object.entries(MAIL_PRESETS).map(([k, p]) => [k, { transport: p.transport, host: p.host ?? '', port: p.port ?? '', security: p.security ?? '', user: p.user ?? '', note: p.note }]));
   const status = !c.enabled ? ['secondary', 'ri-mail-close-line', 'Nonaktif: nomor tiket tidak dikirim lewat email.']
     : missing ? ['warning', 'ri-error-warning-line', 'Aktif, tetapi belum lengkap: ' + missing]
-      : !c.notifyTicket ? ['secondary', 'ri-mail-close-line', 'Aktif, tetapi pengiriman nomor tiket dimatikan.']
-        : ['success', 'ri-mail-check-line', 'Aktif: nomor tiket dikirim ke email pelapor.'];
+      : !c.notifyTicket && !c.notifyTeam ? ['secondary', 'ri-mail-close-line', 'Aktif, tetapi semua pengiriman dimatikan.']
+        : ['success', 'ri-mail-check-line', 'Aktif: ' + [
+          c.notifyTicket ? 'nomor tiket dikirim ke email pelapor' : '',
+          c.notifyTeam ? (teamCount ? 'tiket baru diberitahukan ke Tim IT (' + teamCount + ' penerima)' : 'pemberitahuan Tim IT belum punya penerima') : '',
+        ].filter(Boolean).join('; ') + '.'];
   return (
     <AdminPage title="Email" active="/admin/email" session={session}>
       <div className={'alert alert-' + status[0] + ' d-flex align-items-center gap-2'} role="status">
@@ -44,6 +49,19 @@ export default async function EmailPage() {
                 <input className="form-check-input" type="checkbox" id="mail-notify" name="notify_ticket" defaultChecked={c.notifyTicket} />
                 <label className="form-check-label" htmlFor="mail-notify">Kirim nomor tiket ke email pelapor setelah tiket dikirim</label>
                 <div className="form-text">Tujuannya email akun Google pelapor, atau email yang diisi di formulir bila Login Google belum diatur.</div>
+              </div>
+              <div className="form-check mb-2 ms-1">
+                <input className="form-check-input" type="checkbox" id="mail-team" name="notify_team" defaultChecked={c.notifyTeam} />
+                <label className="form-check-label" htmlFor="mail-team">Beri tahu Tim IT setiap ada tiket baru</label>
+                <div className="form-text">
+                  Dikirim ke semua <a href="/admin/users">Tim IT aktif</a>
+                  {agents.length ? ' (' + agents.length + ': ' + agents.slice(0, 4).map((a) => a.name || a.email).join(', ') + (agents.length > 4 ? ', …' : '') + ')' : ' (belum ada)'}
+                  {' '}ditambah alamat di bawah. Balasan ke email ini langsung sampai ke pelapor bila ia mencantumkan email.
+                </div>
+              </div>
+              <div className="mb-3 ms-4">
+                <label className="form-label small" htmlFor="mail-team-extra">Alamat tambahan <span className="text-secondary">(opsional, maks. {TEAM_EXTRA_MAX}, pisahkan dengan koma)</span></label>
+                <input className="form-control" id="mail-team-extra" name="team_extra" type="email" multiple maxLength={2000} defaultValue={c.teamExtra.join(', ')} placeholder="it@sekolah.sch.id, kepala.it@sekolah.sch.id" />
               </div>
 
               <div className="mb-3">
@@ -152,7 +170,7 @@ export default async function EmailPage() {
                       <i className={r.level === 'error' ? 'ri-close-circle-line text-danger' : 'ri-checkbox-circle-line text-success'} aria-hidden="true" />
                       <span>
                         <span className="text-secondary">{r.at}</span> · {r.message}
-                        {r.detail ? <span className="d-block text-danger text-break">{r.detail}</span> : null}
+                        {r.detail ? <span className={'d-block text-break ' + (r.level === 'error' ? 'text-danger' : 'text-secondary')}>{r.detail}</span> : null}
                       </span>
                     </li>
                   ))}
