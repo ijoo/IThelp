@@ -207,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.6.0 | Menu Master Data dihapus; Pengaturan > Jenjang (`/admin/levels`, PIN) |
 | v0.5.0 | Menu Tiket (daftar per status, detail, tindak lanjut, riwayat `ticket_events`, cek versi) + email perubahan status ke pelapor + Perkembangan di halaman status publik |
 | v0.4.0 | Pemberitahuan tiket baru ke Tim IT (Tim IT aktif + alamat tambahan, Reply-To pelapor) |
 | v0.3.0 | Email nomor tiket ke pelapor; SMTP dengan preset penyedia + SMTP2GO API (untuk VPS yang memblokir port SMTP); dikirim lewat `after()` |

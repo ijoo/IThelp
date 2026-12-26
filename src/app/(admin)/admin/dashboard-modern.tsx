@@ -226,7 +226,6 @@ export function StaffDashboard({ data, server, admin }: { data: StaffData; serve
         <section className="ip-dash-card" aria-labelledby="dash-prio">
           <header className="ip-dash-card-head">
             <h2 id="dash-prio" className="ip-dash-title"><i className="ri-timer-flash-line" aria-hidden="true" />Tiket aktif per prioritas</h2>
-            <a className="ip-dash-more" href="/admin/priorities">Prioritas &amp; SLA<i className="ri-arrow-right-line" aria-hidden="true" /></a>
           </header>
           <ul className="ip-dash-list">
             {data.byPriority.map((p) => (

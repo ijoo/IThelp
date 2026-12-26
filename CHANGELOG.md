@@ -2,6 +2,19 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.6.0 — 2026-12-26
+
+**Menu Master Data dihapus; Jenjang pindah ke Pengaturan.**
+
+- Grup menu **Master Data** (Kategori, Prioritas & SLA, Lokasi / Ruangan, Jenjang) dihapus. Keempatnya sebelumnya
+  hanya halaman *Segera hadir*. Kategori, prioritas, dan lokasi tetap memakai nilai yang sudah ada di database.
+- Menu baru **Pengaturan > Jenjang** (khusus superadmin):
+  - tambah jenjang, ubah nama dan urutan (angka kecil tampil lebih dulu di formulir tiket);
+  - hapus jenjang yang belum dipakai tiket/pengguna; yang sudah dipakai cukup diganti namanya;
+  - nama tidak boleh dobel (tanpa membedakan huruf besar/kecil); jumlah tiket dan tiket aktif per jenjang.
+- Perubahan jenjang langsung terlihat di pilihan "Jenjang" pada formulir `/lapor`, dan dicatat di Log.
+- Tautan "Prioritas & SLA" di kartu Dashboard dihapus (halamannya sudah tidak ada).
+
 ## 0.5.0 — 2026-12-26
 
 **Menu Tiket untuk Tim IT** dan **email ke pelapor saat status tiket berubah**.

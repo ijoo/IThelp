@@ -96,6 +96,49 @@ const handlers: Record<string, Handler> = {
     return '/admin/users';
   },
 
+  // Pengaturan > Jenjang: tambah, ubah (nama/urutan), hapus (hanya bila belum dipakai tiket/pengguna).
+  '/admin/levels': async (c) => {
+    requirePin(c);
+    const id = int(c.form.id);
+    const back = '/admin/levels';
+    if (str(c.form.action) === 'delete') {
+      const lv = await one<{ name: string; used: number }>(
+        `SELECT name::text AS name, (SELECT count(*)::int FROM tickets WHERE level_id = l.id) + (SELECT count(*)::int FROM users WHERE level_id = l.id) AS used
+         FROM levels l WHERE id = ?`, [id]);
+      if (!lv) throw new InventoryError('Jenjang tidak ditemukan.');
+      if (lv.used) throw new InventoryError('Jenjang ' + lv.name + ' sudah dipakai ' + lv.used + ' tiket/pengguna, jadi tidak bisa dihapus. Ganti namanya bila perlu.');
+      await exec('DELETE FROM levels WHERE id = ?', [id]);
+      await logEvent('info', 'server', 'Jenjang ' + lv.name + ' dihapus');
+      await setFlash('Jenjang ' + lv.name + ' dihapus.');
+      return back;
+    }
+    const name = clean(c.form.name, 41);
+    const sortRaw = str(c.form.sort).trim();
+    try {
+      if (!name) throw new InventoryError('Nama jenjang wajib diisi.');
+      if (name.length > 40) throw new InventoryError('Nama jenjang paling banyak 40 karakter.');
+      if (sortRaw && !/^\d{1,3}$/.test(sortRaw)) throw new InventoryError('Urutan harus angka 0 sampai 999.');
+      const other = await value<number>('SELECT id FROM levels WHERE name = ?', [name]);
+      if (other && other !== id) throw new InventoryError('Jenjang ' + name + ' sudah ada.');
+      const sort = sortRaw ? Number(sortRaw) : ((await value<number>('SELECT COALESCE(max(sort), 0) + 1 FROM levels')) ?? 1);
+      if (id) {
+        const old = await value<string>('SELECT name::text FROM levels WHERE id = ?', [id]);
+        if (!old) throw new InventoryError('Jenjang tidak ditemukan.');
+        await exec('UPDATE levels SET name = ?, sort = ? WHERE id = ?', [name, sort, id]);
+        await logEvent('info', 'server', 'Jenjang ' + (old === name ? name : old + ' → ' + name) + ' diubah (urutan ' + sort + ')');
+        await setFlash('Jenjang ' + name + ' disimpan.');
+      } else {
+        await exec('INSERT INTO levels (name, sort) VALUES (?, ?)', [name, sort]);
+        await logEvent('info', 'server', 'Jenjang ' + name + ' ditambahkan');
+        await setFlash('Jenjang ' + name + ' ditambahkan. Langsung muncul di formulir tiket.');
+      }
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setReopen({ modal: '#level-modal', data: { id: id || '', name: str(c.form.name).slice(0, 60), sort: sortRaw.slice(0, 5) }, error: e.message });
+    }
+    return back;
+  },
+
   '/admin/google': async (c) => {
     requirePin(c);
     const clientId = str(c.form.client_id).trim();

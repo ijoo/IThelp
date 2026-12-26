@@ -27,7 +27,7 @@ describe('menuFor', () => {
   });
 
   it('setiap menu punya halaman: placeholder, atau halaman nyata', () => {
-    const real = ['/admin', '/admin/tickets', '/admin/tickets-new', '/admin/tickets-progress', '/admin/tickets-waiting', '/admin/tickets-done', '/lapor', '/kb', '/admin/identity', '/admin/users', '/admin/google', '/admin/email', '/admin/backup', '/admin/pin', '/admin/logs'];
+    const real = ['/admin', '/admin/tickets', '/admin/tickets-new', '/admin/tickets-progress', '/admin/tickets-waiting', '/admin/tickets-done', '/lapor', '/kb', '/admin/identity', '/admin/users', '/admin/levels', '/admin/google', '/admin/email', '/admin/backup', '/admin/pin', '/admin/logs'];
     for (const u of new Set([...urls(STAFF_MENU), ...urls(REQUESTER_MENU)])) {
       expect(real.includes(u) || u.replace('/admin/', '') in PLACEHOLDERS, u).toBe(true);
     }
