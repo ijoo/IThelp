@@ -293,7 +293,7 @@ export async function ticketNewTeamMail(to: string[], t: TeamMailData): Promise<
   const id = await identity();
   const dashboard = appUrl() + '/admin';
   const status = appUrl() + '/tiket/' + t.token;
-  const who = t.name + (t.source === 'google' ? ' (akun Google)' : ' (tanpa login)');
+  const who = t.name + (t.source === 'google' ? ' (akun Google)' : t.source === 'staff' ? ' (dicatat Tim IT)' : ' (tanpa login)');
   const subject = oneLine(`[${t.code}] Tiket baru: ${t.subject}`);
   const facts: [string, string][] = [
     ['Pelapor', who], ['Email', t.email || '-'], ['No. HP / WA', t.contact || '-'], ['Kategori', t.category || '-'],

@@ -12,7 +12,7 @@ Dokumen lain:
 
 **Status:** halaman publik (`/`, `/lapor`, `/tiket/<token>`, `/kb`) sejak v0.2.0, email (Pengaturan > Email) sejak
 v0.3.0, dan menu **Tiket** Tim IT (daftar per status + detail/tindak lanjut) sejak v0.5.0. Menu Master Data dihapus di v0.6.0;
-Kategori dan Jenjang dikelola di Pengaturan (v0.7.0 / v0.6.0). Menu lain (Buat Tiket staf, Tiket Saya, Tim IT, Laporan, Basis Pengetahuan) masih placeholder "Segera hadir" (`PLACEHOLDERS` di
+Kategori dan Jenjang dikelola di Pengaturan (v0.7.0 / v0.6.0). Buat Tiket staf sejak v0.8.0. Menu lain (Tiket Saya, Tim IT, Laporan, Basis Pengetahuan) masih placeholder "Segera hadir" (`PLACEHOLDERS` di
 `config.ts`); pengguna akan meminta isi menu satu per satu.
 
 ## Aturan wajib
@@ -63,6 +63,8 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/lib/helpdesk.ts` | Query helpdesk: Dashboard, `createTicket` (nomor `HD-YYMM-NNNN` di `tx()`), `rateAllowed`/`rateHit`, `ticketByToken`, KB publik. Logika tiket lain ditambahkan di sini |
 | `src/lib/tickets.ts` | Menu Tiket staf: `TICKET_VIEWS` (tab/URL per status), `ticketList`/`ticketCounts`, `ticketDetail` (+ timeline komentar & `ticket_events`), `updateTicket` (tx + `FOR UPDATE`, cek `tickets.version`, `TicketConflict`), `publicTimeline` (tanpa catatan internal) |
 | `src/app/(admin)/admin/tickets/` | `list.tsx` (dipakai `tickets`, `tickets-new`, `-progress`, `-waiting`, `-done`) dan `[id]/page.tsx` (detail; form ke handler `'/admin/tickets'`) |
+| `src/app/(admin)/admin/new-ticket` | Buat Tiket oleh Tim IT atas nama pelapor (`source='staff'`, `channel` dari `TICKET_CHANNELS`, status awal/prioritas/petugas lewat `createTicket`); handler `'/admin/new-ticket'` |
+| `src/lib/notify.ts` | Pengiriman email tiket di `after()`: `sendTicketMail`, `sendTeamMail`, `sendStatusMail` (tidak pernah melempar; hasil ke Log) |
 | `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, `teamRecipients` (Tim IT aktif + `mail_team_extra`), isi email `ticketReceivedMail` (pelapor), `ticketNewTeamMail` (Tim IT, Reply-To = pelapor), `ticketStatusMail` (perubahan status, Reply-To = petugas) |
 | `src/lib/public.ts` | Halaman publik: `formToken`/`formTokenOk` (token formulir tanpa sesi), `reportMode()` (mode `google`/`name` + pelapor yang login) |
 | `src/components/public.tsx` | `PublicShell` (header/nav/footer halaman publik); gaya di `public/assets/css/public.css` |

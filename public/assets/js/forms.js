@@ -96,3 +96,24 @@
   form.querySelectorAll('input[name=status]').forEach(function (r) { r.addEventListener('change', sync); });
   sync();
 })();
+
+// Buat Tiket (Tim IT): email pengguna terdaftar mengisi nama bila masih kosong; status Diproses mewajibkan petugas.
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-new-ticket]');
+  if (!form) { return; }
+  var people = {};
+  JSON.parse(form.dataset.people || '[]').forEach(function (p) { people[p.email.toLowerCase()] = p.name; });
+  var email = form.elements.requester_email;
+  var name = form.elements.requester_name;
+  email.addEventListener('change', function () {
+    var n = people[email.value.trim().toLowerCase()];
+    if (n && !name.value.trim()) { name.value = n; }
+  });
+  function sync() {
+    var s = form.querySelector('input[name=status]:checked');
+    form.elements.assignee_id.required = Boolean(s && s.value === 'in_progress');
+  }
+  form.querySelectorAll('input[name=status]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();

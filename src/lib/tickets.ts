@@ -107,6 +107,7 @@ export type TicketDetail = {
   category: string | null; category_icon: string | null; location: string;
   priority_id: number | null; priority: string | null; priority_color: string | null; due_at: string | null; overdue: boolean;
   assignee_id: number | null; assignee: string | null; assignee_email: string | null; mail_sent_at: string | null; created_by: string;
+  creator: string; channel: string;
 };
 
 export type TimelineItem =
@@ -128,7 +129,8 @@ export async function ticketDetail(id: number): Promise<{ t: TicketDetail; timel
        t.priority_id, p.name::text AS priority, p.color AS priority_color,
        to_char(${DUE}, 'YYYY-MM-DD HH24:MI') AS due_at, COALESCE(t.status IN ('new', 'in_progress', 'waiting') AND ${DUE} < localtimestamp, false) AS overdue,
        t.assignee_id, COALESCE(NULLIF(a.name, ''), a.email::text) AS assignee, a.email::text AS assignee_email,
-       to_char(t.mail_sent_at, 'YYYY-MM-DD HH24:MI') AS mail_sent_at, t.created_by
+       to_char(t.mail_sent_at, 'YYYY-MM-DD HH24:MI') AS mail_sent_at, t.created_by, t.channel,
+       COALESCE((SELECT NULLIF(u.name, '') FROM users u WHERE u.email = t.created_by), t.created_by) AS creator
      FROM tickets t LEFT JOIN users r ON r.id = t.requester_id LEFT JOIN users a ON a.id = t.assignee_id
      LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN priorities p ON p.id = t.priority_id
      LEFT JOIN locations l ON l.id = t.location_id LEFT JOIN levels lv ON lv.id = t.level_id

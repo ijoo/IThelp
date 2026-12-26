@@ -1,7 +1,8 @@
 // Kiriman form panel admin. Setiap handler mengembalikan alamat tujuan redirect.
 // Handler menu helpdesk (tiket, master data, dst.) ditambahkan di sini saat menunya dikerjakan.
 import { rmSync } from 'node:fs';
-import { CATEGORY_ICONS, ROLES, TICKET_STATUS } from './config';
+import { CATEGORY_ICONS, ROLES, TICKET_CHANNELS } from './config';
+import { TICKET_LIMITS, cleanMultiline, createTicket } from './helpdesk';
 import { exec, one, value, type Row } from './db';
 import { PIN_DENIED, createSession, setFlash, setReopen, pinMatches, pinSet, pinValidFormat, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
@@ -9,7 +10,8 @@ import { InventoryError, clean, int, own, str, validEmail } from './util';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 import { errorText, logClear, logEvent, logMarkSeen } from './log';
-import { mailConfig, mailIncomplete, mailSave, sendMail, statusMailReady, testMail, ticketStatusMail, type StatusMailData } from './mail';
+import { mailConfig, mailIncomplete, mailReady, mailSave, sendMail, statusMailReady, teamRecipients, testMail, type StatusMailData, type TeamMailData } from './mail';
+import { sendStatusMail, sendTeamMail, sendTicketMail } from './notify';
 import { TicketConflict, staffUserId, updateTicket, type TicketChange } from './tickets';
 import { after } from 'next/server';
 import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl'
@@ -223,6 +225,71 @@ const handlers: Record<string, Handler> = {
     await settingSet('google_domains', domains.join(','));
     await setFlash('Pengaturan login Google disimpan.');
     return '/admin/google';
+  },
+
+  // Tiket > Buat Tiket: Tim IT mencatat laporan atas nama pelapor (telepon, WhatsApp, datang langsung, ...).
+  '/admin/new-ticket': async (c) => {
+    const f = c.form;
+    const keepKeys = ['requester_name', 'requester_email', 'requester_contact', 'channel', 'category_id', 'level_id', 'location', 'subject',
+      'description', 'status', 'priority_id', 'assignee_id', 'send_mail', 'notify_team'];
+    try {
+      const name = clean(f.requester_name, TICKET_LIMITS.name + 1);
+      if (!name) throw new InventoryError('Nama pelapor wajib diisi.');
+      if (name.length > TICKET_LIMITS.name) throw new InventoryError('Nama pelapor maksimal ' + TICKET_LIMITS.name + ' karakter.');
+      const email = str(f.requester_email).trim().toLowerCase().slice(0, TICKET_LIMITS.email + 1);
+      if (email && !validEmail(email)) throw new InventoryError('Email pelapor tidak valid.');
+      const contact = clean(f.requester_contact, TICKET_LIMITS.contact);
+      const channel = str(f.channel) in TICKET_CHANNELS ? str(f.channel) : '';
+      if (!channel) throw new InventoryError('Pilih dari mana laporan diterima.');
+      const subject = clean(f.subject, TICKET_LIMITS.subject + 1);
+      if (!subject) throw new InventoryError('Judul masalah wajib diisi.');
+      if (subject.length > TICKET_LIMITS.subject) throw new InventoryError('Judul maksimal ' + TICKET_LIMITS.subject + ' karakter.');
+      const description = cleanMultiline(f.description, TICKET_LIMITS.description + 1);
+      if (description.length > TICKET_LIMITS.description) throw new InventoryError('Uraian maksimal ' + TICKET_LIMITS.description + ' karakter.');
+      const categoryId = int(f.category_id);
+      if (!categoryId || !(await value('SELECT 1 FROM categories WHERE id = ? AND active', [categoryId]))) throw new InventoryError('Pilih kategori masalah.');
+      const levelId = int(f.level_id) || null;
+      if (levelId && !(await value('SELECT 1 FROM levels WHERE id = ?', [levelId]))) throw new InventoryError('Jenjang tidak dikenal.');
+      const location = clean(f.location, TICKET_LIMITS.location);
+      const status = (['new', 'in_progress', 'resolved'] as const).find((s) => s === str(f.status)) ?? 'new';
+      const priorityId = int(f.priority_id) || null;
+      if (priorityId && !(await value('SELECT 1 FROM priorities WHERE id = ?', [priorityId]))) throw new InventoryError('Prioritas tidak dikenal.');
+      const assigneeId = int(f.assignee_id) || null;
+      if (assigneeId && !(await value("SELECT 1 FROM users WHERE id = ? AND role = 'agent' AND active", [assigneeId]))) throw new InventoryError('Petugas harus pengguna Tim IT yang aktif.');
+      if (status === 'in_progress' && !assigneeId) throw new InventoryError('Status Diproses: pilih petugas yang menangani.');
+      // Email yang cocok dengan akun terdaftar → tiket ikut tercatat milik akun itu (muncul di Tiket Saya nanti).
+      const user = email ? await one<{ id: number }>('SELECT id FROM users WHERE email = ?', [email]) : null;
+      const by = c.session.kind === 'pin' ? 'Superadmin (PIN)' : c.session.email || 'Tim IT';
+      const t = await createTicket({
+        subject, description, category_id: categoryId, level_id: levelId, location, requester_id: user?.id ?? null, requester_name: name,
+        requester_contact: contact, requester_email: email, source: 'staff', created_by: by, status, priority_id: priorityId, assignee_id: assigneeId, channel,
+      });
+      await logEvent('info', 'ticket', 'Tiket ' + t.code + ' dibuat Tim IT atas nama ' + name + ' (' + TICKET_CHANNELS[channel][2] + '): ' + subject);
+      const notes: string[] = [];
+      const categoryName = (await value<string>('SELECT name::text FROM categories WHERE id = ?', [categoryId])) ?? '';
+      const data = { code: t.code, token: t.token, subject, category: categoryName, name, description };
+      if (f.send_mail && email && (await mailReady())) {
+        after(() => sendTicketMail(t.id, email, data));
+        notes.push('nomor tiket dikirim ke ' + email);
+      }
+      if (f.notify_team) {
+        const team = (await teamRecipients()).filter((e) => e !== c.session.email);
+        if (team.length) {
+          const levelName = levelId ? ((await value<string>('SELECT name::text FROM levels WHERE id = ?', [levelId])) ?? '') : '';
+          const createdAt = new Date().toLocaleString('id-ID', { timeZone: process.env.TZ || 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' });
+          const teamData: TeamMailData = { ...data, email, contact, location, level: levelName, source: 'staff', createdAt };
+          after(() => sendTeamMail(team, teamData));
+          notes.push('Tim IT diberi tahu');
+        }
+      }
+      await setFlash('Tiket ' + t.code + ' dibuat atas nama ' + name + '.' + (notes.length ? ' ' + notes.join('; ').replace(/^./, (x) => x.toUpperCase()) + '.' : ''));
+      return '/admin/tickets/' + t.id;
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setFlash(e.message, 'danger');
+      await setReopen({ modal: 'new-ticket', data: Object.fromEntries(keepKeys.map((k) => [k, str(f[k]).slice(0, k === 'description' ? 1000 : 200)])), error: e.message });
+      return '/admin/new-ticket';
+    }
   },
 
   // Menu Tiket: tindak lanjut dari halaman detail (status, prioritas, petugas, pesan, catatan) atau "Ambil tiket".
@@ -449,14 +516,3 @@ export async function runAction(c: ActionCtx): Promise<string> {
 }
 
 export { guard };
-
-/** Email perubahan status ke pelapor; tidak pernah melempar (dipanggil lewat after()). */
-async function sendStatusMail(to: string, data: StatusMailData, replyTo?: string): Promise<void> {
-  const label = TICKET_STATUS[data.status]?.[0] ?? data.status;
-  try {
-    await sendMail(await ticketStatusMail(to, data, replyTo));
-    await logEvent('info', 'email', 'Perubahan status ' + data.code + ' (' + label + ') dikirim ke ' + to, '', { actor: to });
-  } catch (e) {
-    await logEvent('error', 'email', 'Gagal mengirim perubahan status ' + data.code + ' ke ' + to, e instanceof Error ? e.message : String(e), { actor: to });
-  }
-}

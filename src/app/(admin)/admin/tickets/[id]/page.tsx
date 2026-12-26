@@ -2,7 +2,7 @@
 // pesan untuk pelapor, catatan internal). Perubahan status bisa memberi tahu pelapor lewat email.
 import { notFound } from 'next/navigation';
 import { readReopen, requireStaff } from '@/lib/auth';
-import { TICKET_STATUS } from '@/lib/config';
+import { TICKET_CHANNELS, TICKET_STATUS } from '@/lib/config';
 import { statusMailReady, mailConfig } from '@/lib/mail';
 import { NOTE_MAX, staffUserId, ticketDetail, ticketFilterOptions, type TimelineItem } from '@/lib/tickets';
 import { fmtDateTime, int } from '@/lib/util';
@@ -92,7 +92,9 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
               <ol className="ip-tk-timeline">
                 <li className="ip-tk-event">
                   <span className="ip-tk-dot" aria-hidden="true"><i className="ri-add-line" /></span>
-                  <span><strong>{t.requester}</strong> mengirim tiket ({SOURCE[t.source] ?? t.source}) <time className="text-secondary small ms-1">{fmtDateTime(t.created_at)}</time>
+                  <span>{t.source === 'staff'
+                    ? <><strong>{t.creator || 'Tim IT'}</strong> mencatat tiket atas nama <strong>{t.requester}</strong>{t.channel ? ' (' + (TICKET_CHANNELS[t.channel]?.[2] ?? t.channel) + ')' : ''}</>
+                    : <><strong>{t.requester}</strong> mengirim tiket ({SOURCE[t.source] ?? t.source})</>} <time className="text-secondary small ms-1">{fmtDateTime(t.created_at)}</time>
                     {t.mail_sent_at ? <span className="d-block small text-secondary"><i className="ri-mail-check-line" aria-hidden="true" /> Nomor tiket dikirim ke email pelapor {fmtDateTime(t.mail_sent_at)}</span> : null}
                   </span>
                 </li>
@@ -182,7 +184,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
                 <li><i className="ri-mail-line me-2 text-secondary" aria-hidden="true" />{t.requester_email ? <a className="text-break" href={'mailto:' + t.requester_email + '?subject=' + encodeURIComponent('[' + t.code + '] ' + t.subject)}>{t.requester_email}</a> : <span className="text-secondary">Tanpa email</span>}</li>
                 <li><i className="ri-phone-line me-2 text-secondary" aria-hidden="true" />{phone.length >= 8 ? <><a href={'tel:' + phone}>{t.requester_contact}</a> · <a href={'https://wa.me/' + wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></> : t.requester_contact || <span className="text-secondary">Tanpa No. HP</span>}</li>
                 {t.level ? <li><i className="ri-node-tree me-2 text-secondary" aria-hidden="true" />Jenjang {t.level}</li> : null}
-                <li><i className="ri-login-box-line me-2 text-secondary" aria-hidden="true" />{SOURCE[t.source] ?? t.source}</li>
+                <li><i className={((t.channel ? TICKET_CHANNELS[t.channel]?.[1] : null) ?? 'ri-login-box-line') + ' me-2 text-secondary'} aria-hidden="true" />{SOURCE[t.source] ?? t.source}{t.channel ? ' · ' + (TICKET_CHANNELS[t.channel]?.[2] ?? t.channel) : ''}</li>
               </ul>
             </div>
           </section>

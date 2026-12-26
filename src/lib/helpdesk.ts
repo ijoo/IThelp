@@ -71,6 +71,11 @@ export type TicketInput = {
   requester_email: string;
   source: 'web' | 'google' | 'staff';
   created_by: string;
+  // Hanya untuk tiket yang dibuat Tim IT (Buat Tiket): langsung dengan status/prioritas/petugas dan saluran.
+  status?: 'new' | 'in_progress' | 'resolved';
+  priority_id?: number | null;
+  assignee_id?: number | null;
+  channel?: string;
 };
 
 /** Teks banyak baris: baris dirapikan, baris kosong berlebih dibuang, dipotong ke max karakter. */
@@ -95,10 +100,13 @@ export async function createTicket(t: TicketInput): Promise<{ id: number; code: 
     const locationId = t.location ? await value<number>('SELECT id FROM locations WHERE name = ? AND active', [t.location]) : null;
     const row = await one<{ id: number }>(
       `INSERT INTO tickets (code, requester_id, requester_name, requester_contact, requester_email, category_id, level_id, location_id,
-         location_text, subject, description, source, public_token, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         location_text, subject, description, source, public_token, created_by, status, priority_id, assignee_id, channel,
+         first_response_at, resolved_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+         CASE WHEN ? <> 'new' THEN localtimestamp(0) END, CASE WHEN ? = 'resolved' THEN localtimestamp(0) END) RETURNING id`,
       [code, t.requester_id, t.requester_name, t.requester_contact, t.requester_email, t.category_id, t.level_id, locationId, t.location,
-        t.subject, t.description, t.source, token, t.created_by],
+        t.subject, t.description, t.source, token, t.created_by, t.status ?? 'new', t.priority_id ?? null, t.assignee_id ?? null, t.channel ?? '',
+        t.status ?? 'new', t.status ?? 'new'],
     );
     return { id: row!.id, code, token };
   });

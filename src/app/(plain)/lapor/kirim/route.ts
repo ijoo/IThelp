@@ -8,8 +8,9 @@ import { formTokenOk, reportMode } from '@/lib/public';
 import { logEvent } from '@/lib/log';
 import { setupDone } from '@/lib/settings';
 import { InventoryError, clean, cleanRequired, int, len, str, validEmail } from '@/lib/util';
-import { mailReady, sendMail, teamRecipients, ticketNewTeamMail, ticketReceivedMail, type TeamMailData, type TicketMailData } from '@/lib/mail';
-import { exec, value } from '@/lib/db';
+import { mailReady, teamRecipients, type TeamMailData } from '@/lib/mail';
+import { sendTeamMail, sendTicketMail } from '@/lib/notify';
+import { value } from '@/lib/db';
 import { after } from 'next/server';
 
 export const dynamic = 'force-dynamic';
@@ -91,27 +92,5 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof InventoryError) return fail(e.message);
     throw e;
-  }
-}
-
-/** Kirim email nomor tiket; tidak pernah melempar (dipanggil lewat after()). Berhasil = mail_sent_at diisi. */
-async function sendTicketMail(ticketId: number, to: string, data: TicketMailData): Promise<void> {
-  try {
-    await sendMail(await ticketReceivedMail(to, data));
-    await exec('UPDATE tickets SET mail_sent_at = localtimestamp(0) WHERE id = ?', [ticketId]);
-    await logEvent('info', 'email', 'Nomor tiket ' + data.code + ' dikirim ke ' + to, '', { actor: to });
-  } catch (e) {
-    await logEvent('error', 'email', 'Gagal mengirim nomor tiket ' + data.code + ' ke ' + to, String((e as Error)?.message ?? e), { actor: to });
-  }
-}
-
-/** Pemberitahuan tiket baru ke Tim IT (satu email ke semua penerima); tidak pernah melempar. */
-async function sendTeamMail(to: string[], data: TeamMailData): Promise<void> {
-  const list = to.join(', ');
-  try {
-    await sendMail(await ticketNewTeamMail(to, data));
-    await logEvent('info', 'email', 'Pemberitahuan tiket baru ' + data.code + ' dikirim ke Tim IT (' + to.length + ' penerima)', list);
-  } catch (e) {
-    await logEvent('error', 'email', 'Gagal mengirim pemberitahuan tiket baru ' + data.code + ' ke Tim IT', String((e as Error)?.message ?? e) + '\nPenerima: ' + list);
   }
 }

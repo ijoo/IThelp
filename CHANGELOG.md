@@ -2,6 +2,25 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.8.0 — 2026-12-26
+
+**Tiket > Buat Tiket**: Tim IT mencatat tiket atas nama pelapor.
+
+- Untuk laporan yang masuk lewat **telepon, WhatsApp, datang langsung, email**, atau saluran lain ("Diterima lewat"
+  wajib dipilih).
+- **Pelapor:** nama (wajib), email, No. HP/WA, jenjang. Email bisa dipilih dari pengguna terdaftar dan mengisi nama
+  otomatis; tiket lalu ikut tercatat milik akun itu.
+- **Masalah:** judul, kategori, lokasi, uraian (opsional untuk tiket yang dicatat Tim IT).
+- **Penanganan langsung:** status awal Baru / Diproses / Selesai (mis. sudah dibantu lewat telepon), prioritas, dan
+  petugas (bawaan: diri sendiri; wajib untuk Diproses).
+- **Pemberitahuan:** kirim nomor tiket ke email pelapor (bawaan aktif bila email diatur), dan opsional beri tahu Tim IT
+  lain lewat email.
+- Setelah dibuat, langsung ke halaman detail tiket. Riwayat menampilkan "Agus mencatat tiket atas nama ... (lewat
+  WhatsApp)"; kartu Pelapor menampilkan salurannya.
+- Gagal validasi: isian tetap terisi dan pesan galat tampil.
+- **Database:** migrasi `006_ticket_channel` (`tickets.channel`).
+- Internal: pengiriman email tiket (nomor tiket, Tim IT, perubahan status) dipindah ke `src/lib/notify.ts`.
+
 ## 0.7.0 — 2026-12-26
 
 **Pengaturan > Kategori** (khusus superadmin): kelola kategori masalah yang dipilih pelapor di formulir tiket.

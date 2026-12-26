@@ -207,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.8.0 | Buat Tiket staf (`/admin/new-ticket`, `tickets.channel`, `createTicket` menerima status/prioritas/petugas); email job dipindah ke `notify.ts` |
 | v0.7.0 | Pengaturan > Kategori (`/admin/categories`, PIN): ikon dari `CATEGORY_ICONS`, nonaktif = disembunyikan dari formulir publik (`formOptions` memfilter `active`), minimal satu aktif |
 | v0.6.0 | Menu Master Data dihapus; Pengaturan > Jenjang (`/admin/levels`, PIN) |
 | v0.5.0 | Menu Tiket (daftar per status, detail, tindak lanjut, riwayat `ticket_events`, cek versi) + email perubahan status ke pelapor + Perkembangan di halaman status publik |

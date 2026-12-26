@@ -46,7 +46,6 @@ export interface MenuItem {
  * Saat sebuah menu dikerjakan, buat halaman nyatanya (src/app/(admin)/admin/<slug>/page.tsx) lalu hapus dari sini.
  */
 export const PLACEHOLDERS: Record<string, { title: string; icon: string; plan: string[] }> = {
-  'new-ticket': { title: 'Buat Tiket', icon: 'ri-add-circle-line', plan: ['Pelapor membuat tiket lewat halaman publik /lapor (sudah tersedia).', 'Menu ini untuk Tim IT: membuat tiket atas nama pelapor (mis. laporan lewat telepon atau WhatsApp), langsung dengan prioritas dan petugas.', 'Lampiran foto/tangkapan layar.'] },
   'my-tickets': { title: 'Tiket Saya', icon: 'ri-file-list-2-line', plan: ['Daftar tiket yang Anda buat beserta statusnya.', 'Balas pertanyaan Tim IT, konfirmasi selesai, dan beri penilaian layanan.'] },
   team: { title: 'Petugas & Penugasan', icon: 'ri-team-line', plan: ['Daftar petugas Tim IT dan beban tiket aktif masing-masing.', 'Aturan penugasan per kategori, dan status tersedia/cuti.'] },
   reports: { title: 'Laporan', icon: 'ri-bar-chart-box-line', plan: ['Jumlah tiket per periode, kategori, jenjang, dan petugas.', 'Rata-rata waktu respon dan penyelesaian, kepatuhan SLA, penilaian layanan.', 'Ekspor CSV.'] },
@@ -108,3 +107,12 @@ export const CATEGORY_ICONS: [icon: string, label: string][] = [
   ['ri-shopping-cart-line', 'Pengadaan'], ['ri-graduation-cap-line', 'Pembelajaran'], ['ri-question-line', 'Lainnya'],
 ];
 
+
+/** Saluran laporan untuk tiket yang dibuat Tim IT (Buat Tiket). Tiket dari formulir web: channel ''. */
+export const TICKET_CHANNELS: Record<string, [label: string, icon: string, phrase: string]> = {
+  phone: ['Telepon', 'ri-phone-line', 'lewat telepon'],
+  whatsapp: ['WhatsApp', 'ri-whatsapp-line', 'lewat WhatsApp'],
+  walkin: ['Datang langsung', 'ri-walk-line', 'datang langsung'],
+  email: ['Email', 'ri-mail-line', 'lewat email'],
+  other: ['Lainnya', 'ri-chat-3-line', 'lewat saluran lain'],
+};
