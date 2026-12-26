@@ -1,7 +1,7 @@
 // Kiriman form panel admin. Setiap handler mengembalikan alamat tujuan redirect.
 // Handler menu helpdesk (tiket, master data, dst.) ditambahkan di sini saat menunya dikerjakan.
 import { rmSync } from 'node:fs';
-import { ROLES } from './config';
+import { ROLES, TICKET_STATUS } from './config';
 import { exec, one, value, type Row } from './db';
 import { PIN_DENIED, createSession, setFlash, setReopen, pinMatches, pinSet, pinValidFormat, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
@@ -9,7 +9,9 @@ import { InventoryError, clean, int, own, str, validEmail } from './util';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 import { errorText, logClear, logEvent, logMarkSeen } from './log';
-import { mailConfig, mailIncomplete, mailSave, sendMail, testMail } from './mail';
+import { mailConfig, mailIncomplete, mailSave, sendMail, statusMailReady, testMail, ticketStatusMail, type StatusMailData } from './mail';
+import { TicketConflict, staffUserId, updateTicket, type TicketChange } from './tickets';
+import { after } from 'next/server';
 import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl'
 
 export interface ActionCtx {
@@ -120,6 +122,44 @@ const handlers: Record<string, Handler> = {
     await settingSet('google_domains', domains.join(','));
     await setFlash('Pengaturan login Google disimpan.');
     return '/admin/google';
+  },
+
+  // Menu Tiket: tindak lanjut dari halaman detail (status, prioritas, petugas, pesan, catatan) atau "Ambil tiket".
+  '/admin/tickets': async (c) => {
+    const id = int(c.form.id);
+    const back = '/admin/tickets/' + id;
+    const form: Record<string, unknown> = { ...c.form };
+    if (str(c.form.action) === 'take') {
+      const me = await staffUserId(c.session);
+      if (!me) throw new InventoryError('Hanya akun Tim IT yang bisa mengambil tiket.');
+      const cur = await one<{ status: string; priority_id: number | null }>('SELECT status, priority_id FROM tickets WHERE id = ?', [id]);
+      if (!cur) throw new InventoryError('Tiket tidak ditemukan.');
+      Object.assign(form, { status: cur.status === 'new' ? 'in_progress' : cur.status, priority_id: cur.priority_id ?? '', assignee_id: me, note: '', internal: '', send_mail: '1' });
+    }
+    let ch: TicketChange;
+    try {
+      ch = await updateTicket(c.session, form);
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      // Isian tidak hilang: halaman detail mengisi ulang form dari cookie reopen (dipotong supaya muat di cookie).
+      const keep = (k: string) => str(form[k]).slice(0, 1200);
+      const fields = e instanceof TicketConflict ? {} : { status: keep('status'), priority_id: keep('priority_id'), assignee_id: keep('assignee_id') };
+      await setReopen({ modal: 'ticket', data: { id, ...fields, note: keep('note'), internal: keep('internal'), send_mail: keep('send_mail') }, error: e.message });
+      await setFlash(e.message, 'danger');
+      return back;
+    }
+    await logEvent('info', 'ticket', 'Tiket ' + ch.code + ' diperbarui: ' + ch.changes.join(', '));
+    let mailed = '';
+    if (ch.statusChanged && form.send_mail && validEmail(ch.requesterEmail) && (await statusMailReady())) {
+      const data: StatusMailData = { code: ch.code, token: ch.token, subject: ch.subject, name: ch.requesterName, status: ch.newStatus, note: ch.note, assignee: ch.assignee };
+      // Balasan pelapor sampai ke petugas yang mengubah status (akun Tim IT); superadmin PIN memakai Reply-To pengaturan.
+      const replyTo = c.session.kind === 'staff' && c.session.email && validEmail(c.session.email) ? c.session.email : undefined;
+      const to = ch.requesterEmail;
+      after(() => sendStatusMail(to, data, replyTo));
+      mailed = ' Email pemberitahuan dikirim ke ' + to + '.';
+    }
+    await setFlash('Tiket ' + ch.code + ' disimpan (' + ch.changes.join(', ') + ').' + mailed);
+    return back;
   },
 
   // Pengaturan > Email: simpan SMTP / SMTP2GO API, atau kirim email uji.
@@ -308,3 +348,14 @@ export async function runAction(c: ActionCtx): Promise<string> {
 }
 
 export { guard };
+
+/** Email perubahan status ke pelapor; tidak pernah melempar (dipanggil lewat after()). */
+async function sendStatusMail(to: string, data: StatusMailData, replyTo?: string): Promise<void> {
+  const label = TICKET_STATUS[data.status]?.[0] ?? data.status;
+  try {
+    await sendMail(await ticketStatusMail(to, data, replyTo));
+    await logEvent('info', 'email', 'Perubahan status ' + data.code + ' (' + label + ') dikirim ke ' + to, '', { actor: to });
+  } catch (e) {
+    await logEvent('error', 'email', 'Gagal mengirim perubahan status ' + data.code + ' ke ' + to, e instanceof Error ? e.message : String(e), { actor: to });
+  }
+}

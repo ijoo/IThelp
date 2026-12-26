@@ -132,7 +132,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 **Email** (`src/lib/mail.ts`, halaman `admin/email`, handler `'/admin/email'`)
 - Pengaturan di tabel `settings`: `mail_enabled`, `mail_notify_ticket`, `mail_provider`, `mail_host`, `mail_port`,
   `mail_security` (`starttls`/`ssl`/`none`), `mail_user`, `mail_pass`, `mail_api_key`, `mail_from_email`,
-  `mail_from_name`, `mail_reply_to`, `mail_notify_team`, `mail_team_extra` (daftar dipisah koma). Password/API Key
+  `mail_from_name`, `mail_reply_to`, `mail_notify_team`, `mail_team_extra` (daftar dipisah koma), `mail_notify_status`. Password/API Key
   kosong saat simpan = nilai lama dipertahankan.
 - Transport: `MAIL_PRESETS[provider].transport` bernilai `smtp` (nodemailer: `secure` untuk SSL, `requireTLS` untuk
   STARTTLS, batas waktu 15/30 detik) atau `api` (POST JSON ke `https://api.smtp2go.com/v3/email/send` dengan header
@@ -143,6 +143,19 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 - Tim IT: `teamRecipients()` = email `users` role `agent` yang aktif + `mail_team_extra`, unik, maks. 50; kosong bila
   email nonaktif/`mail_notify_team=0`. `/lapor/kirim` mengirim **satu** email `ticketNewTeamMail()` ke semuanya lewat
   `after()`, dengan `Mail.replyTo` = email pelapor (menggantikan Reply-To pengaturan).
+
+**Menu Tiket** (`src/lib/tickets.ts`, halaman `admin/tickets/list.tsx` + `admin/tickets/[id]`, handler `'/admin/tickets'`)
+- Lima URL menu (`/admin/tickets`, `-new`, `-progress`, `-waiting`, `-done`) adalah halaman tipis yang memanggil
+  `TicketListPage({ view })`. `TICKET_VIEWS[view].statuses` menentukan filter status ('done' = resolved + closed).
+  Filter lain dari query string: `q`, `category`, `priority` (`none` = NULL), `assignee` (`me`, `none`, id), `sort`.
+- Target selesai = `created_at + priorities.resolve_hours`; `overdue` hanya untuk status aktif.
+- Detail: timeline = `ticket_comments` (internal / untuk pelapor) + `ticket_events` (kind `status`/`assignee`/
+  `priority`, nilai lama/baru disimpan sebagai teks: kode status atau nama saat itu), diurutkan waktu.
+- Simpan: form `action=update` (atau `take` = tugaskan ke diri sendiri + Baru→Diproses) → `updateTicket()` di `tx()`
+  dengan `SELECT ... FOR UPDATE`. Tolak bila `version` beda (`TicketConflict`), status baru `waiting` tanpa pesan,
+  atau tidak ada perubahan. Gagal → flash + `setReopen({ modal: 'ticket', data })` untuk mengisi ulang form.
+- Email status: `ticketStatusMail()`; Reply-To = email sesi Tim IT (superadmin PIN: Reply-To pengaturan). Halaman
+  publik memakai `publicTimeline(token)` (status + komentar non-internal; penulis PIN tampil sebagai "Tim IT").
 
 **Pengguna & Peran** (`admin/users/page.tsx`, handler `'/admin/users'`)
 - Tambah/ubah email (harus domain sekolah bila domain diatur), peran Tim IT/Pelapor, dan `toggle` aktif.
@@ -194,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.5.0 | Menu Tiket (daftar per status, detail, tindak lanjut, riwayat `ticket_events`, cek versi) + email perubahan status ke pelapor + Perkembangan di halaman status publik |
 | v0.4.0 | Pemberitahuan tiket baru ke Tim IT (Tim IT aktif + alamat tambahan, Reply-To pelapor) |
 | v0.3.0 | Email nomor tiket ke pelapor; SMTP dengan preset penyedia + SMTP2GO API (untuk VPS yang memblokir port SMTP); dikirim lewat `after()` |
 | v0.2.0 | Halaman publik: tiket wajib login Google bila sudah diatur, nama pelapor bila belum; tautan status rahasia; KB publik |

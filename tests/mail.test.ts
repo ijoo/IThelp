@@ -7,10 +7,10 @@ vi.mock('../src/lib/settings', () => ({
   settings: async () => ({}), settingSet: async () => {},
 }));
 
-const { MAIL_PRESETS, mailIncomplete, smtpError, splitEmails, ticketNewTeamMail, ticketReceivedMail } = await import('../src/lib/mail');
+const { MAIL_PRESETS, STATUS_MAIL_LEAD, mailIncomplete, smtpError, splitEmails, ticketNewTeamMail, ticketReceivedMail, ticketStatusMail } = await import('../src/lib/mail');
 
 const base = { enabled: true, provider: 'smtp2go', host: 'mail.smtp2go.com', port: 587, security: 'starttls' as const, user: 'u', pass: 'p', apiKey: '',
-  fromEmail: 'helpdesk@ipeka.sch.id', fromName: '', replyTo: '', notifyTicket: true, notifyTeam: true, teamExtra: [] as string[] };
+  fromEmail: 'helpdesk@ipeka.sch.id', fromName: '', replyTo: '', notifyTicket: true, notifyTeam: true, teamExtra: [] as string[], notifyStatus: true };
 
 describe('pilihan penyedia', () => {
   it('setiap preset SMTP punya host/port/keamanan, kecuali SMTP lain', () => {
@@ -82,5 +82,24 @@ describe('ticketNewTeamMail', () => {
     const m = await ticketNewTeamMail(['a@ipeka.sch.id'], { ...data, email: '' });
     expect(m.replyTo).toBeUndefined();
     expect(m.text).not.toContain('Balas email ini');
+  });
+});
+
+describe('ticketStatusMail', () => {
+  it('status, pesan Tim IT (di-escape), tautan, dan Reply-To petugas', async () => {
+    const m = await ticketStatusMail('joko@contoh.com', {
+      code: 'HD-2612-0003', token: 'tok3', subject: 'Printer', name: 'Pak Joko', status: 'waiting', note: 'Merek printernya apa?\n<b>tolong</b>', assignee: 'Agus IT',
+    }, 'agus@ipeka.sch.id');
+    expect(m.subject).toBe('[HD-2612-0003] Status tiket: Menunggu pelapor — Printer');
+    expect(m.replyTo).toBe('agus@ipeka.sch.id');
+    for (const s of [STATUS_MAIL_LEAD.waiting, 'Merek printernya apa?', 'Agus IT', '/tiket/tok3', 'Balas email ini']) expect(m.text).toContain(s);
+    expect(m.html).toContain('&lt;b&gt;tolong&lt;/b&gt;');
+  });
+  it('setiap status punya kalimat utama; tanpa pesan tidak ada blok pesan', async () => {
+    for (const s of ['new', 'in_progress', 'waiting', 'resolved', 'closed']) expect(STATUS_MAIL_LEAD[s]).toBeTruthy();
+    const m = await ticketStatusMail('a@x.id', { code: 'HD-1', token: null, subject: 'X', name: '', status: 'resolved', note: '', assignee: null });
+    expect(m.text).not.toContain('Pesan dari Tim IT');
+    expect(m.text).not.toContain('/tiket/');
+    expect(m.text).toContain('Bapak/Ibu');
   });
 });

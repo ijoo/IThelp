@@ -2,6 +2,33 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.5.0 — 2026-12-26
+
+**Menu Tiket untuk Tim IT** dan **email ke pelapor saat status tiket berubah**.
+
+- **Daftar tiket**: Semua Tiket, Baru, Diproses, Menunggu Pelapor, Selesai (Selesai + Ditutup), dengan tab berisi
+  jumlah tiket per status.
+  - Cari nomor tiket, judul, atau pelapor. Filter kategori, prioritas (termasuk "Belum diatur"), dan petugas ("Tiket
+    saya", "Belum ditugaskan"). Urutkan per nomor, prioritas, atau waktu.
+  - Tiket yang lewat target selesai (SLA prioritas) ditandai merah.
+- **Detail tiket** `/admin/tickets/<id>`:
+  - uraian, data pelapor (email, telepon, tautan WhatsApp), target selesai, tanggapan pertama;
+  - **Riwayat & percakapan**: perubahan status, petugas, dan prioritas, pesan untuk pelapor, catatan internal;
+  - **Tindak lanjut**: status, prioritas, petugas, pesan untuk pelapor, catatan internal (hanya Tim IT);
+  - **Ambil tiket**: menugaskan ke diri sendiri, dan tiket Baru menjadi Diproses;
+  - status "Menunggu pelapor" wajib disertai pesan untuk pelapor;
+  - bila dua petugas mengubah tiket bersamaan, simpanan kedua ditolak supaya tidak saling menimpa; pesan dan
+    catatan yang sudah diketik tidak hilang.
+- **Email perubahan status**: saat status berubah, pelapor yang mencantumkan email menerima email berisi status
+  baru, penjelasan singkat, pesan Tim IT, petugas, dan tautan halaman status. Reply-To = email petugas yang mengubah,
+  jadi balasan pelapor langsung sampai ke petugas. Bisa dilewati per perubahan (centang di halaman tiket) atau
+  dimatikan di Pengaturan > Email ("Kirim email ke pelapor saat status tiket berubah").
+- **Halaman status publik** `/tiket/...` menampilkan **Perkembangan**: perubahan status dan pesan Tim IT. Catatan
+  internal tidak pernah tampil. Saat Menunggu pelapor, pesan terakhir Tim IT ditampilkan di kotak peringatan.
+- Dashboard: tiket di "Perlu ditangani" bisa diklik ke detail.
+- Waktu layanan dicatat: tanggapan pertama, selesai, ditutup (dikosongkan lagi bila tiket dibuka kembali).
+- **Database:** migrasi `005_ticket_events` (`ticket_events`, `ticket_comments.author_email`, `tickets.version`).
+
 ## 0.4.0 — 2026-12-26
 
 **Email pemberitahuan tiket baru ke Tim IT.**

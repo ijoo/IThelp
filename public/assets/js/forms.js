@@ -78,3 +78,21 @@
     if (p.user) { form.elements.user.value = p.user; }
   });
 })();
+
+// Detail tiket: status "Menunggu pelapor" mewajibkan pesan untuk pelapor (juga dicek di server).
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-ticket-form]');
+  if (!form) { return; }
+  var note = form.elements.note;
+  function sync() {
+    var waiting = form.querySelector('input[name=status]:checked');
+    // Wajib hanya saat status berubah menjadi Menunggu pelapor (data-ticket-form = status saat halaman dibuka).
+    var need = Boolean(waiting && waiting.value === 'waiting' && form.dataset.ticketForm !== 'waiting');
+    note.required = need;
+    form.querySelector('[data-note-required]').hidden = !need;
+    form.querySelector('[data-note-optional]').hidden = need;
+  }
+  form.querySelectorAll('input[name=status]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();

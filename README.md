@@ -4,7 +4,7 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.4.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+**Status v0.5.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
 dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu panel Tim IT (Tiket, Master Data,
 Tim IT, Laporan, kelola Basis Pengetahuan) masih menampilkan halaman *Segera hadir* berisi rencana isinya, dan
 dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
@@ -32,7 +32,18 @@ Atur di **Pengaturan > Email** (login PIN):
 
 Setelah aktif, pelapor menerima email berisi nomor tiket dan tautan status setiap kali mengirim tiket. Tim IT juga
 menerima pemberitahuan tiket baru (semua Tim IT aktif + alamat tambahan, bisa dimatikan); balas email itu untuk
-menghubungi pelapor langsung. Tujuannya
+menghubungi pelapor langsung. Saat Tim IT mengubah status tiket, pelapor juga menerima email berisi status baru dan
+pesan Tim IT.
+
+## Menangani tiket (Tim IT)
+
+Menu **Tiket** berisi daftar per status (Semua, Baru, Diproses, Menunggu Pelapor, Selesai) dengan pencarian dan
+filter. Buka tiket untuk melihat riwayat, lalu di bagian **Tindak lanjut**:
+- ubah status, prioritas, dan petugas, atau tekan **Ambil tiket**;
+- tulis **pesan untuk pelapor** (tampil di halaman status dan email) atau **catatan internal** (hanya Tim IT);
+- centang/hapus centang "Kirim email ke pelapor" untuk perubahan status itu.
+
+Prioritas menentukan target selesai (SLA); tiket yang lewat target ditandai merah. Tujuannya
 email akun Google pelapor, atau kolom Email di formulir bila Login Google belum diatur. Hasil setiap pengiriman ada
 di Pengaturan > Log (sumber Email).
 

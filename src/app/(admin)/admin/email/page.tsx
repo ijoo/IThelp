@@ -24,9 +24,10 @@ export default async function EmailPage() {
   const presetData = Object.fromEntries(Object.entries(MAIL_PRESETS).map(([k, p]) => [k, { transport: p.transport, host: p.host ?? '', port: p.port ?? '', security: p.security ?? '', user: p.user ?? '', note: p.note }]));
   const status = !c.enabled ? ['secondary', 'ri-mail-close-line', 'Nonaktif: nomor tiket tidak dikirim lewat email.']
     : missing ? ['warning', 'ri-error-warning-line', 'Aktif, tetapi belum lengkap: ' + missing]
-      : !c.notifyTicket && !c.notifyTeam ? ['secondary', 'ri-mail-close-line', 'Aktif, tetapi semua pengiriman dimatikan.']
+      : !c.notifyTicket && !c.notifyTeam && !c.notifyStatus ? ['secondary', 'ri-mail-close-line', 'Aktif, tetapi semua pengiriman dimatikan.']
         : ['success', 'ri-mail-check-line', 'Aktif: ' + [
           c.notifyTicket ? 'nomor tiket dikirim ke email pelapor' : '',
+          c.notifyStatus ? 'pelapor diberi tahu saat status berubah' : '',
           c.notifyTeam ? (teamCount ? 'tiket baru diberitahukan ke Tim IT (' + teamCount + ' penerima)' : 'pemberitahuan Tim IT belum punya penerima') : '',
         ].filter(Boolean).join('; ') + '.'];
   return (
@@ -49,6 +50,11 @@ export default async function EmailPage() {
                 <input className="form-check-input" type="checkbox" id="mail-notify" name="notify_ticket" defaultChecked={c.notifyTicket} />
                 <label className="form-check-label" htmlFor="mail-notify">Kirim nomor tiket ke email pelapor setelah tiket dikirim</label>
                 <div className="form-text">Tujuannya email akun Google pelapor, atau email yang diisi di formulir bila Login Google belum diatur.</div>
+              </div>
+              <div className="form-check mb-3 ms-1">
+                <input className="form-check-input" type="checkbox" id="mail-status" name="notify_status" defaultChecked={c.notifyStatus} />
+                <label className="form-check-label" htmlFor="mail-status">Kirim email ke pelapor saat status tiket berubah</label>
+                <div className="form-text">Berisi status baru dan pesan Tim IT. Tim IT bisa melewatinya per perubahan (centang di halaman tiket).</div>
               </div>
               <div className="form-check mb-2 ms-1">
                 <input className="form-check-input" type="checkbox" id="mail-team" name="notify_team" defaultChecked={c.notifyTeam} />

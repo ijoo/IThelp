@@ -10,9 +10,10 @@ Dokumen lain:
 - `CHANGELOG.md`: riwayat semua versi (baca bagian teratas untuk tahu kondisi terbaru).
 - `docs/ARCHITECTURE.md`: rincian arsitektur, alur data, dan jebakan teknis. **Baca sebelum mengubah kode inti.**
 
-**Status:** halaman publik (`/`, `/lapor`, `/tiket/<token>`, `/kb`) sudah jalan sejak v0.2.0. Menu panel Tim IT
-masih placeholder "Segera hadir" (`PLACEHOLDERS` di `config.ts`); pengguna akan meminta isi menu satu per satu. Tabel
-databasenya ada di `migrations/002_helpdesk.sql` + `003_public_ticket.sql`.
+**Status:** halaman publik (`/`, `/lapor`, `/tiket/<token>`, `/kb`) sejak v0.2.0, email (Pengaturan > Email) sejak
+v0.3.0, dan menu **Tiket** Tim IT (daftar per status + detail/tindak lanjut) sejak v0.5.0. Menu lain (Buat Tiket staf,
+Tiket Saya, Master Data, Tim IT, Laporan, Basis Pengetahuan) masih placeholder "Segera hadir" (`PLACEHOLDERS` di
+`config.ts`); pengguna akan meminta isi menu satu per satu.
 
 ## Aturan wajib
 
@@ -58,7 +59,9 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/app/denied/route.ts` | Pasang pesan "akses ditolak" lalu redirect (Server Component tidak bisa set cookie) |
 | `src/lib/db.ts` | Helper SQL: `all`, `one`, `value`, `column`, `exec`, `insert`, `tx` |
 | `src/lib/helpdesk.ts` | Query helpdesk: Dashboard, `createTicket` (nomor `HD-YYMM-NNNN` di `tx()`), `rateAllowed`/`rateHit`, `ticketByToken`, KB publik. Logika tiket lain ditambahkan di sini |
-| `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, `teamRecipients` (Tim IT aktif + `mail_team_extra`), isi email `ticketReceivedMail` (pelapor) dan `ticketNewTeamMail` (Tim IT, Reply-To = pelapor) |
+| `src/lib/tickets.ts` | Menu Tiket staf: `TICKET_VIEWS` (tab/URL per status), `ticketList`/`ticketCounts`, `ticketDetail` (+ timeline komentar & `ticket_events`), `updateTicket` (tx + `FOR UPDATE`, cek `tickets.version`, `TicketConflict`), `publicTimeline` (tanpa catatan internal) |
+| `src/app/(admin)/admin/tickets/` | `list.tsx` (dipakai `tickets`, `tickets-new`, `-progress`, `-waiting`, `-done`) dan `[id]/page.tsx` (detail; form ke handler `'/admin/tickets'`) |
+| `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, `teamRecipients` (Tim IT aktif + `mail_team_extra`), isi email `ticketReceivedMail` (pelapor), `ticketNewTeamMail` (Tim IT, Reply-To = pelapor), `ticketStatusMail` (perubahan status, Reply-To = petugas) |
 | `src/lib/public.ts` | Halaman publik: `formToken`/`formTokenOk` (token formulir tanpa sesi), `reportMode()` (mode `google`/`name` + pelapor yang login) |
 | `src/components/public.tsx` | `PublicShell` (header/nav/footer halaman publik); gaya di `public/assets/css/public.css` |
 | `src/lib/actions.ts` | Handler form, dibungkus `guard()` (InventoryError → flash merah) |
@@ -111,6 +114,12 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
   dipanggil di `after()` tidak boleh melempar (catat ke `logEvent('…', 'email', …)`). Subjek lewat `oneLine()`, isi HTML
   lewat `esc()`. Rahasia `mail_pass`/`mail_api_key` tidak pernah dirender ke halaman. Uji lokal: penangkap SMTP
   (`smtp-server` di scratchpad) dan `SMTP2GO_API_URL=http://127.0.0.1:PORT/...` untuk meniru API.
+- **Tindak lanjut tiket** hanya lewat `updateTicket()`: ia mencatat `ticket_events`, mengisi `first_response_at` /
+  `resolved_at` / `closed_at`, dan menaikkan `tickets.version`. Form detail mengirim `version`; versi beda =
+  `TicketConflict` (reopen hanya menyimpan teks pesan/catatan, bukan status/prioritas/petugas yang basi). Email
+  status dikirim handler lewat `after()` bila status berubah, ada email pelapor, `statusMailReady()`, dan `send_mail`.
+- **Jangan pasang `referrer: 'no-referrer'` di halaman yang punya form POST**: browser lalu mengirim `Origin: null`
+  dan `sameOrigin()` menolaknya. Tautan keluar cukup `rel="noopener noreferrer"`.
 - **Tautan status tiket** `/tiket/<public_token>` adalah rahasia (token acak 18 byte). Jangan tampilkan catatan internal
   atau data pribadi lain di sana; jangan buat pencarian tiket publik berdasarkan nomor (`code` berurutan, mudah ditebak).
 - **Data pelapor milik sendiri:** saat membuat halaman tiket untuk pelapor, selalu filter

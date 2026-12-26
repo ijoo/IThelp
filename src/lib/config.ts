@@ -46,11 +46,6 @@ export interface MenuItem {
  * Saat sebuah menu dikerjakan, buat halaman nyatanya (src/app/(admin)/admin/<slug>/page.tsx) lalu hapus dari sini.
  */
 export const PLACEHOLDERS: Record<string, { title: string; icon: string; plan: string[] }> = {
-  tickets: { title: 'Semua Tiket', icon: 'ri-ticket-2-line', plan: ['Daftar semua tiket dengan pencarian dan filter status, kategori, prioritas, petugas, jenjang, dan tanggal.', 'Buka detail tiket: percakapan, catatan internal Tim IT, riwayat status, lampiran.', 'Tugaskan ke petugas, ubah prioritas/status, dan tutup tiket.'] },
-  'tickets-new': { title: 'Tiket Baru', icon: 'ri-inbox-line', plan: ['Tiket yang belum ditanggapi, terlama dulu.', 'Ambil tiket (tugaskan ke diri sendiri) atau tugaskan ke petugas lain.'] },
-  'tickets-progress': { title: 'Tiket Diproses', icon: 'ri-loader-2-line', plan: ['Tiket yang sedang dikerjakan Tim IT, dengan sisa waktu target (SLA).'] },
-  'tickets-waiting': { title: 'Menunggu Pelapor', icon: 'ri-chat-history-line', plan: ['Tiket yang menunggu jawaban atau konfirmasi dari pelapor.', 'Pengingat otomatis dan penutupan otomatis bila tidak dijawab.'] },
-  'tickets-done': { title: 'Tiket Selesai', icon: 'ri-checkbox-circle-line', plan: ['Tiket yang sudah selesai dan ditutup, dengan penilaian pelapor.'] },
   'new-ticket': { title: 'Buat Tiket', icon: 'ri-add-circle-line', plan: ['Pelapor membuat tiket lewat halaman publik /lapor (sudah tersedia).', 'Menu ini untuk Tim IT: membuat tiket atas nama pelapor (mis. laporan lewat telepon atau WhatsApp), langsung dengan prioritas dan petugas.', 'Lampiran foto/tangkapan layar.'] },
   'my-tickets': { title: 'Tiket Saya', icon: 'ri-file-list-2-line', plan: ['Daftar tiket yang Anda buat beserta statusnya.', 'Balas pertanyaan Tim IT, konfirmasi selesai, dan beri penilaian layanan.'] },
   categories: { title: 'Kategori Masalah', icon: 'ri-price-tag-3-line', plan: ['Kelola kategori: Hardware, Software, Jaringan/Internet, Akun & Email, Printer, Lainnya.', 'Petugas bawaan per kategori untuk penugasan otomatis.'] },

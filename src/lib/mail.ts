@@ -3,6 +3,7 @@
 import nodemailer from 'nodemailer';
 import { appUrl } from './auth';
 import { column } from './db';
+import { TICKET_STATUS } from './config';
 import { settings, settingSet, identity } from './settings';
 import { InventoryError, validEmail } from './util';
 
@@ -41,13 +42,13 @@ export const SECURITY_LABEL: Record<Security, string> = {
 export type MailConfig = {
   enabled: boolean; provider: string; host: string; port: number; security: Security; user: string; pass: string; apiKey: string;
   fromEmail: string; fromName: string; replyTo: string; notifyTicket: boolean;
-  notifyTeam: boolean; teamExtra: string[];
+  notifyTeam: boolean; teamExtra: string[]; notifyStatus: boolean;
 };
 
 export const TEAM_EXTRA_MAX = 10;
 
 const KEYS = ['mail_enabled', 'mail_provider', 'mail_host', 'mail_port', 'mail_security', 'mail_user', 'mail_pass', 'mail_api_key',
-  'mail_from_email', 'mail_from_name', 'mail_reply_to', 'mail_notify_ticket', 'mail_notify_team', 'mail_team_extra'];
+  'mail_from_email', 'mail_from_name', 'mail_reply_to', 'mail_notify_ticket', 'mail_notify_team', 'mail_team_extra', 'mail_notify_status'];
 
 export async function mailConfig(): Promise<MailConfig> {
   const s = await settings(KEYS);
@@ -61,6 +62,7 @@ export async function mailConfig(): Promise<MailConfig> {
     notifyTicket: s.mail_notify_ticket !== '0',
     notifyTeam: s.mail_notify_team !== '0',
     teamExtra: splitEmails(s.mail_team_extra ?? ''),
+    notifyStatus: s.mail_notify_status !== '0',
   };
 }
 
@@ -86,6 +88,12 @@ export function splitEmails(s: string): string[] {
 export async function mailReady(): Promise<boolean> {
   const c = await mailConfig();
   return c.enabled && c.notifyTicket && mailIncomplete(c) === null;
+}
+
+/** Siap kirim email perubahan status ke pelapor. */
+export async function statusMailReady(c?: MailConfig): Promise<boolean> {
+  const cfg = c ?? (await mailConfig());
+  return cfg.enabled && cfg.notifyStatus && mailIncomplete(cfg) === null;
 }
 
 /** Penerima pemberitahuan tiket baru: email semua Tim IT aktif + alamat tambahan. Kosong = tidak dikirim. */
@@ -115,6 +123,7 @@ export async function mailSave(form: Record<string, unknown>): Promise<void> {
     mail_enabled: form.enabled ? '1' : '0',
     mail_notify_ticket: form.notify_ticket ? '1' : '0',
     mail_notify_team: form.notify_team ? '1' : '0',
+    mail_notify_status: form.notify_status ? '1' : '0',
     mail_provider: provider,
     mail_host: str('host', 120).toLowerCase(),
     mail_port: port ? String(port) : '',
@@ -324,4 +333,62 @@ ${t.email ? '<p style="margin:12px 0 0;font-size:13px;color:#5E6B7E">Balas email
 <tr><td style="padding:12px 24px;border-top:1px solid #E1E7EF;font-size:12px;color:#5E6B7E">Pemberitahuan otomatis untuk Tim IT ${esc(id.school)}. Atur di Pengaturan &gt; Email.</td></tr>
 </table></td></tr></table></body></html>`;
   return { to, subject, text, html, replyTo: t.email || undefined };
+}
+
+/** Kalimat utama email perubahan status, per status baru. */
+export const STATUS_MAIL_LEAD: Record<string, string> = {
+  new: 'Tiket Anda dibuka kembali dan masuk antrean Tim IT.',
+  in_progress: 'Tiket Anda sedang dikerjakan Tim IT.',
+  waiting: 'Tim IT membutuhkan jawaban atau konfirmasi dari Anda agar tiket bisa dilanjutkan.',
+  resolved: 'Tiket Anda sudah diselesaikan. Bila masalahnya masih terjadi, hubungi Tim IT dengan menyebut nomor tiket.',
+  closed: 'Tiket Anda sudah ditutup.',
+};
+
+export type StatusMailData = { code: string; token: string | null; subject: string; name: string; status: string; note: string; assignee: string | null };
+
+/** Email ke pelapor saat status tiket berubah, dengan pesan Tim IT (bila ada). */
+export async function ticketStatusMail(to: string, t: StatusMailData, replyTo?: string): Promise<Mail> {
+  const id = await identity();
+  const label = TICKET_STATUS[t.status]?.[0] ?? t.status;
+  const link = t.token ? appUrl() + '/tiket/' + t.token : '';
+  const lead = STATUS_MAIL_LEAD[t.status] ?? 'Status tiket Anda berubah.';
+  const subject = oneLine(`[${t.code}] Status tiket: ${label} — ${t.subject}`);
+  const text = [
+    `Halo ${t.name || 'Bapak/Ibu'},`,
+    '',
+    lead,
+    '',
+    `Nomor tiket : ${t.code}`,
+    `Judul       : ${t.subject}`,
+    `Status      : ${label}`,
+    ...(t.assignee ? [`Petugas     : ${t.assignee}`] : []),
+    ...(t.note ? ['', 'Pesan dari Tim IT:', t.note] : []),
+    ...(link ? ['', 'Pantau status tiket di:', link] : []),
+    '',
+    t.status === 'waiting' ? 'Balas email ini atau hubungi Tim IT untuk menjawab.' : 'Sebutkan nomor tiket bila menghubungi Tim IT.',
+    '',
+    `${id.appName} · ${id.school}`,
+  ].join('\n');
+  const colors: Record<string, string> = { new: '#034EA2', in_progress: '#0B7285', waiting: '#B35C00', resolved: '#1E7B34', closed: '#5E6B7E' };
+  const color = colors[t.status] ?? '#034EA2';
+  const row = (k: string, v: string) => `<tr><td style="padding:5px 12px 5px 0;color:#5E6B7E;width:100px;vertical-align:top">${esc(k)}</td><td style="padding:5px 0;color:#102245;font-weight:600">${esc(v)}</td></tr>`;
+  const html = `<!doctype html><html lang="id"><body style="margin:0;background:#F5F7FB;font-family:Arial,Helvetica,sans-serif;color:#1F2A3D">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F7FB;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #E1E7EF;border-radius:14px;overflow:hidden">
+<tr><td style="background:#034EA2;color:#ffffff;padding:18px 24px;font-size:18px;font-weight:700">${esc(id.appName)}<div style="font-size:13px;font-weight:400;opacity:.85">${esc(id.school)}</div></td></tr>
+<tr><td style="padding:24px">
+<p style="margin:0 0 12px">Halo ${esc(t.name || 'Bapak/Ibu')},</p>
+<div style="margin:0 0 18px;padding:14px 16px;border-left:4px solid ${color};background:#F7F9FC;border-radius:8px">
+<div style="font-size:12px;color:#5E6B7E;letter-spacing:.06em;text-transform:uppercase">Status tiket ${esc(t.code)}</div>
+<div style="font-size:22px;font-weight:700;color:${color};margin:2px 0 6px">${esc(label)}</div>
+<div style="font-size:14px;line-height:1.5">${esc(lead)}</div></div>
+${t.note ? `<div style="font-size:12px;color:#5E6B7E;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">Pesan dari Tim IT</div>
+<div style="white-space:pre-line;font-size:14px;line-height:1.6;padding:12px 14px;background:#F0F4FA;border-radius:10px;margin:0 0 18px">${esc(t.note)}</div>` : ''}
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;margin:0 0 18px">${row('Judul', t.subject)}${t.assignee ? row('Petugas', t.assignee) : ''}</table>
+${link ? `<p style="margin:0 0 20px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#034EA2;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600">Lihat status tiket</a></p>` : ''}
+<p style="margin:0;font-size:13px;color:#5E6B7E">${t.status === 'waiting' ? 'Balas email ini atau hubungi Tim IT untuk menjawab.' : 'Sebutkan nomor tiket bila menghubungi Tim IT.'}</p>
+</td></tr>
+<tr><td style="padding:14px 24px;border-top:1px solid #E1E7EF;font-size:12px;color:#5E6B7E">Email otomatis dari ${esc(id.appName)} · ${esc(id.school)}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { to, subject, text, html, replyTo };
 }

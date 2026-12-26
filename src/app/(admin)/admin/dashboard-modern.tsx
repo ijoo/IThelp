@@ -141,7 +141,7 @@ function TicketList({ rows, empty, staff }: { rows: TicketBrief[]; empty: React.
         <li key={t.id}>
           <span className={'ip-dash-swatch is-' + (TONE[t.status] ?? 'other')} aria-hidden="true" />
           <span className="ip-dash-ticket-main">
-            <span className="ip-dash-ticket-subject">{t.subject}</span>
+            {staff ? <a className="ip-dash-ticket-subject" href={'/admin/tickets/' + t.id}>{t.subject}</a> : <span className="ip-dash-ticket-subject">{t.subject}</span>}
             <span className="ip-dash-muted">
               {t.code} · {staff ? t.requester + ' · ' : ''}{t.category ?? 'Tanpa kategori'} · {t.created_at}
             </span>
