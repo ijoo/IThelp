@@ -1,0 +1,8 @@
+[Unit]
+Description=Terapkan permintaan alamat / SSL dari halaman Pengaturan IThelp (ithelp-domain --apply-request)
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ithelp-domain --apply-request
+TimeoutStartSec=15min

@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup database IThelp
+After=postgresql.service ithelp.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ithelp-backup --scheduled
+Nice=10

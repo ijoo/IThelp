@@ -1,0 +1,29 @@
+# IThelp — dipasang oleh install.sh / ithelp-update. Jangan diubah langsung; ubah deploy/ithelp.service di repo.
+[Unit]
+Description=IThelp (IT Helpdesk)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=@APP_USER@
+Group=@APP_USER@
+WorkingDirectory=@APP_DIR@
+EnvironmentFile=@ENV_FILE@
+ExecStart=/usr/bin/node @APP_DIR@/node_modules/next/dist/bin/next start -H ${HOSTNAME} -p ${PORT}
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+# Next.js keluar dengan kode 143 (128 + SIGTERM) saat dihentikan: itu berhenti normal, bukan "failed".
+SuccessExitStatus=143 SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

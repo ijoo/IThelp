@@ -1,0 +1,35 @@
+// Modal tambah/ubah generik: tombol [data-edit]='{"id":..}' + data-edit-target="#modal" mengisi form di modal.
+// Setelah gagal simpan, server memasang [data-reopen] supaya modal terbuka lagi dengan isian dan pesan galat.
+(function () {
+  'use strict';
+  function show(el, on) { if (el) { el.classList.toggle('d-none', !on); } }
+
+  function fillForm(modalEl, data, error) {
+    if (!modalEl) { return; }
+    var form = modalEl.querySelector('form');
+    var title = modalEl.querySelector('[data-title-add]');
+    form.reset();
+    if (form.elements.id) { form.elements.id.value = data.id || ''; }
+    if (title) { title.textContent = data.id ? title.dataset.titleEdit : title.dataset.titleAdd; }
+    Object.keys(data).forEach(function (key) {
+      var f = form.elements[key];
+      // RadioNodeList (pilihan radio, mis. peran): .value memilih radio yang nilainya sama.
+      if (!f || key === 'id' || (!f.name && !(window.RadioNodeList && f instanceof RadioNodeList))) { return; }
+      f.value = data[key] == null ? '' : data[key];
+    });
+    var err = modalEl.querySelector('[data-form-error]');
+    if (err) { err.textContent = error || ''; show(err, !!error); }
+    form.querySelectorAll('[data-add-only]').forEach(function (b) { show(b, !data.id); });
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+
+  document.querySelectorAll('[data-edit]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      fillForm(document.querySelector(btn.dataset.editTarget), JSON.parse(btn.dataset.edit || '{}'));
+    });
+  });
+  var reopen = document.querySelector('[data-reopen]');
+  if (reopen) {
+    fillForm(document.querySelector(reopen.dataset.reopen), JSON.parse(reopen.dataset.reopenData || '{}'), reopen.dataset.reopenError);
+  }
+})();

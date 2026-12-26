@@ -1,0 +1,9 @@
+[Unit]
+Description=Permintaan alamat / SSL dari halaman Pengaturan IThelp
+
+[Path]
+PathExists=/var/lib/ithelp/ssl-request/request.json
+Unit=ithelp-ssl.service
+
+[Install]
+WantedBy=multi-user.target

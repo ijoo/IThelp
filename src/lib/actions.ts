@@ -1,0 +1,277 @@
+// Kiriman form panel admin. Setiap handler mengembalikan alamat tujuan redirect.
+// Handler menu helpdesk (tiket, master data, dst.) ditambahkan di sini saat menunya dikerjakan.
+import { rmSync } from 'node:fs';
+import { ROLES } from './config';
+import { exec, one, value, type Row } from './db';
+import { PIN_DENIED, createSession, setFlash, setReopen, pinMatches, pinSet, pinValidFormat, googleConfig, type Session } from './auth';
+import { THEMES, settingSet } from './settings';
+import { InventoryError, clean, int, own, str, validEmail } from './util';
+import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
+import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
+import { errorText, logClear, logEvent, logMarkSeen } from './log';
+import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl'
+
+export interface ActionCtx {
+  path: string; // mis. /admin/users
+  back: string; // path + query halaman (tujuan kembali)
+  query: URLSearchParams;
+  form: Row;
+  file: File | null;
+  session: Session;
+}
+
+type Handler = (c: ActionCtx) => Promise<string | void>;
+
+async function guard(c: ActionCtx, fn: () => Promise<string | void>): Promise<string> {
+  try {
+    return (await fn()) ?? c.back;
+  } catch (e) {
+    if (e instanceof InventoryError) {
+      await setFlash(e.message, 'danger');
+      return c.back;
+    }
+    throw e;
+  }
+}
+// ---------------------------------------------------------------- pengaturan
+
+const handlers: Record<string, Handler> = {
+  '/admin/identity': async (c) => {
+    requirePin(c);
+    if (c.form.section === 'ssl') return sslAction(c);
+    const appName = clean(c.form.app_name, 60);
+    const school = clean(c.form.school_name, 80);
+    const location = clean(c.form.school_location, 60);
+    if (!appName || !school) {
+      await setFlash('Nama aplikasi dan nama sekolah wajib diisi.', 'danger');
+      return '/admin/identity';
+    }
+    await settingSet('app_name', appName);
+    await settingSet('school_name', school);
+    await settingSet('school_location', location);
+    if (own(THEMES, c.form.ui_theme)) await settingSet('ui_theme', c.form.ui_theme);
+    await setFlash('Identitas disimpan.');
+    return '/admin/identity';
+  },
+
+  // Pengguna & Peran: daftarkan email Tim IT, ubah peran, nonaktifkan/aktifkan. Pelapor dibuat otomatis saat login.
+  '/admin/users': async (c) => {
+    requirePin(c);
+    const id = int(c.form.id);
+    const action = str(c.form.action);
+    try {
+      if (action === 'toggle') {
+        const u = await one<{ email: string; active: boolean }>('SELECT email::text AS email, active FROM users WHERE id = ?', [id]);
+        if (!u) throw new InventoryError('Pengguna tidak ditemukan.');
+        await exec('UPDATE users SET active = NOT active WHERE id = ?', [id]);
+        if (u.active) await exec("DELETE FROM sessions WHERE kind = 'staff' AND email = ?", [u.email]);
+        await logEvent('info', 'server', (u.active ? 'Pengguna dinonaktifkan: ' : 'Pengguna diaktifkan: ') + u.email);
+        await setFlash(u.email + (u.active ? ' dinonaktifkan dan tidak bisa masuk.' : ' diaktifkan lagi.'));
+      } else {
+        const email = str(c.form.email).trim().toLowerCase();
+        const name = clean(c.form.name, 80);
+        const role = str(c.form.role) === 'requester' ? 'requester' : 'agent';
+        if (!validEmail(email)) throw new InventoryError('Email tidak valid.');
+        const { domains } = await googleConfig();
+        if (domains.length && !domains.includes(email.split('@')[1])) throw new InventoryError('Harus email sekolah (@' + domains.join(', @') + ').');
+        const other = await one('SELECT id FROM users WHERE email = ?', [email]);
+        if (other && other.id !== id) throw new InventoryError(email + ' sudah terdaftar.');
+        if (id) {
+          const n = await exec('UPDATE users SET email = ?, name = ?, role = ? WHERE id = ?', [email, name, role, id]);
+          if (!n) throw new InventoryError('Pengguna tidak ditemukan.');
+        } else {
+          await exec('INSERT INTO users (email, name, role) VALUES (?, ?, ?)', [email, name, role]);
+        }
+        await logEvent('info', 'server', 'Pengguna ' + email + ' disimpan sebagai ' + ROLES[role].label);
+        await setFlash(email + ' disimpan sebagai ' + ROLES[role].label + '. Perubahan peran langsung berlaku.');
+      }
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      if (action === 'toggle') await setFlash(e.message, 'danger');
+      else await setReopen({ modal: '#user-modal', data: { id: id || '', email: str(c.form.email), name: str(c.form.name), role: str(c.form.role) }, error: e.message });
+    }
+    return '/admin/users';
+  },
+
+  '/admin/google': async (c) => {
+    requirePin(c);
+    const clientId = str(c.form.client_id).trim();
+    const secret = str(c.form.client_secret).trim();
+    const domains = [...new Set(str(c.form.domains).split(',').map((d) => d.trim().replace(/^@+/, '').toLowerCase()).filter(Boolean))];
+    let error = '';
+    if (clientId !== '' && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+      error = 'Client ID tidak dikenali. Bentuknya seperti 1234567890-abc123.apps.googleusercontent.com';
+    } else if (secret.length > 200) {
+      error = 'Client Secret terlalu panjang.';
+    } else if (!domains.length) {
+      error = 'Isi minimal satu domain email sekolah.';
+    } else {
+      const bad = domains.find((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d));
+      if (bad) error = 'Domain tidak valid: ' + bad;
+    }
+    if (error) {
+      await setFlash(error, 'danger');
+      await setReopen({ google: { client_id: clientId, domains: str(c.form.domains) } });
+      return '/admin/google';
+    }
+    await settingSet('google_client_id', clientId);
+    if (secret !== '') await settingSet('google_client_secret', secret); // kosong = secret lama dipakai
+    await settingSet('google_domains', domains.join(','));
+    await setFlash('Pengaturan login Google disimpan.');
+    return '/admin/google';
+  },
+
+  '/admin/pin': async (c) => {
+    requirePin(c);
+    const neu = str(c.form.new_pin);
+    if (!(await pinMatches(str(c.form.old_pin)))) await setFlash('PIN lama salah.', 'danger');
+    else if (!pinValidFormat(neu)) await setFlash('PIN baru harus 6 digit angka.', 'danger');
+    else if (neu !== str(c.form.new_pin_confirm)) await setFlash('Konfirmasi PIN baru tidak sama.', 'danger');
+    else {
+      await pinSet(neu);
+      await setFlash('PIN berhasil diganti.');
+    }
+    return '/admin/pin';
+  },
+
+  '/admin/backup': async (c) => {
+    requirePin(c);
+    const action = str(c.form.action);
+    if (action === 'create') {
+      const name = await createBackup().catch(async (e) => { await logEvent('error', 'backup', 'Backup manual gagal: ' + errorText(e)); throw e; });
+      await logEvent('info', 'backup', 'Backup manual dibuat: ' + name);
+      await setFlash('Backup dibuat: ' + name + '. Unduh dari daftar di bawah dan simpan di luar server.');
+      return '/admin/backup';
+    }
+    if (action === 'drive_now') {
+      const r = await driveBackup('manual');
+      await setFlash('Backup terunggah ke Google Drive: ' + r.name + ' (' + formatBytes(r.size) + ')' + (r.removed ? '; ' + r.removed + ' backup lama di Drive dihapus' : '') + '.');
+      return '/admin/backup';
+    }
+    if (action === 'drive_schedule') {
+      await driveSaveSchedule(str(c.form.schedule), int(c.form.weekday), int(c.form.monthday), int(c.form.keep));
+      const s = await driveState();
+      await logEvent('info', 'drive', 'Jadwal backup Google Drive diubah: ' + scheduleText(s) + ', simpan ' + s.keep);
+      await setFlash('Jadwal backup Google Drive: ' + scheduleText(s) + '. Disimpan ' + s.keep + ' backup terakhir di Drive.');
+      return '/admin/backup';
+    }
+    if (action === 'drive_disconnect') {
+      await driveDisconnect();
+      await logEvent('info', 'drive', 'Google Drive diputuskan');
+      await setFlash('Google Drive diputuskan. File backup yang sudah ada di Drive tidak dihapus.');
+      return '/admin/backup';
+    }
+    if (action !== 'restore') return '/admin/backup';
+    if (str(c.form.confirm).trim() !== 'PULIHKAN') {
+      await setFlash('Ketik PULIHKAN (huruf besar) untuk mengonfirmasi.', 'danger');
+      return '/admin/backup';
+    }
+    let file: string | null = null;
+    let tmp: string | null = null;
+    let label = '';
+    if (c.file && c.file.size > 0) {
+      tmp = file = await saveUpload(c.file);
+      label = c.file.name;
+    } else if (str(c.form.backup)) {
+      file = backupPath(str(c.form.backup));
+      label = str(c.form.backup);
+    }
+    if (!file) throw new InventoryError('Pilih file backup dari komputer atau dari daftar backup di server.');
+    let before: string;
+    try {
+      before = await restoreBackup(file);
+    } catch (e) {
+      await logEvent('error', 'restore', 'Restore dari ' + label + ' gagal: ' + errorText(e));
+      throw e;
+    } finally {
+      if (tmp) rmSync(tmp, { force: true });
+    }
+    // Tabel sesi ikut diganti isi backup: buat sesi baru untuk admin yang sedang memulihkan.
+    await createSession('pin');
+    await logEvent('warning', 'restore', 'Database dipulihkan dari ' + label + ' (semua data diganti isi backup)', 'Kondisi sebelum restore: ' + before);
+    await setFlash('Database dipulihkan dari ' + label + '. Kondisi sebelum restore disimpan sebagai ' + before + '.');
+    return '/admin/backup';
+  },
+  '/admin/logs': async (c) => {
+    requirePin(c);
+    const action = str(c.form.action);
+    if (action === 'seen') {
+      await logMarkSeen();
+      await setFlash('Log ditandai sudah dibaca. Peringatan di Dashboard muncul lagi hanya bila ada error baru.');
+      return str(c.form.back) === '/admin' ? '/admin' : '/admin/logs';
+    }
+    if (action === 'clear') {
+      const n = await logClear();
+      await logMarkSeen();
+      await logEvent('info', 'server', 'Log dikosongkan (' + n + ' catatan dihapus)');
+      await setFlash('Log dikosongkan (' + n + ' catatan dihapus).');
+      return '/admin/logs';
+    }
+    throw new InventoryError('Aksi tidak dikenal.');
+  },
+};
+
+async function sslAction(c: ActionCtx): Promise<string> {
+  const back = '/admin/identity#ssl';
+  const action = str(c.form.action) as SslAction;
+  if (!own(SSL_ACTION_LABEL, action) || action === ('invalid' as SslAction)) {
+    await setFlash('Aksi tidak dikenal.', 'danger');
+    return back;
+  }
+  const data: Record<string, unknown> = {};
+  if (action === 'apply') {
+    const domain = cleanDomain(str(c.form.domain));
+    const ip = str(c.form.ip).trim();
+    const email = str(c.form.email).trim();
+    const proxy = c.form.ssl === 'proxy';
+    const ssl = c.form.ssl === '1';
+    const primary = str(c.form.primary) === 'ip' ? 'ip' : 'domain';
+    const err = (m: string) => { throw new InventoryError(m); };
+    try {
+      if (!domain && !ip) err('Isi domain atau alamat IP.');
+      if (domain && !validDomain(domain)) err('Domain tidak valid, contoh: it.sekolah.sch.id');
+      if (ip && !validIpv4(ip)) err('Alamat IP tidak valid (IPv4), contoh: 203.0.113.10');
+      if (ip && ssl && privateIpv4(ip)) err(`${ip} adalah IP privat; Let's Encrypt hanya memberi sertifikat untuk IP publik.`);
+      if (email && (email.length > 120 || !EMAIL_RE.test(email))) err('Email tidak valid.');
+      if (proxy && !domain) err('Mode reverse proxy butuh domain (domain yang diteruskan aaPanel / Cloudflare ke server ini).');
+    } catch (e) {
+      await setFlash(errorText(e), 'danger');
+      return back;
+    }
+    const hosts = proxy ? [domain, ip] : primary === 'ip' ? [ip, domain] : [domain, ip];
+    data.hosts = hosts.filter(Boolean);
+    data.email = email;
+    data.ssl = proxy ? 'proxy' : ssl;
+    await settingSet('ssl_domain', domain);
+    await settingSet('ssl_ip', ip);
+    await settingSet('ssl_email', email);
+    await settingSet('ssl_primary', primary);
+    await settingSet('ssl_enabled', proxy ? 'proxy' : ssl ? '1' : '0');
+  }
+  try {
+    sslRequest(action, data);
+  } catch (e) {
+    await setFlash(errorText(e), 'danger');
+    return back;
+  }
+  await logEvent('info', 'ssl', 'Permintaan dikirim: ' + SSL_ACTION_LABEL[action]
+    + (action === 'apply' ? ` (${(data.hosts as string[]).join(', ')}${data.ssl === 'proxy' ? ', HTTPS lewat reverse proxy' : data.ssl ? ', HTTPS' : ', tanpa HTTPS'})` : ''));
+  await setFlash(action === 'apply'
+    ? 'Permintaan dikirim. Proses berjalan di server (bisa 1–2 menit); halaman ini memuat ulang sendiri.'
+    : 'Permintaan dikirim.');
+  return back;
+}
+
+function requirePin(c: ActionCtx): void {
+  if (c.session.kind !== 'pin') throw new InventoryError(PIN_DENIED);
+}
+
+// ---------------------------------------------------------------- dispatcher
+
+export async function runAction(c: ActionCtx): Promise<string> {
+  const fixed = handlers[c.path];
+  if (!fixed) throw new InventoryError('Halaman tidak dikenal.');
+  return (await fixed(c)) ?? c.back;
+}
+
+export { guard };

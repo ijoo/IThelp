@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup database IThelp setiap hari pukul 23.00 (zona waktu sekolah)
+
+[Timer]
+# @TZ@ diganti zona waktu dari /etc/ithelp/env (TZ) saat dipasang; jam server sendiri biasanya UTC.
+OnCalendar=*-*-* 23:00:00 @TZ@
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
