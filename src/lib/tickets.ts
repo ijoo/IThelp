@@ -107,11 +107,11 @@ export type TicketDetail = {
   category: string | null; category_icon: string | null; location: string;
   priority_id: number | null; priority: string | null; priority_color: string | null; due_at: string | null; overdue: boolean;
   assignee_id: number | null; assignee: string | null; assignee_email: string | null; mail_sent_at: string | null; created_by: string;
-  creator: string; channel: string;
+  creator: string; channel: string; rating: number | null; rating_note: string; rated_at: string | null;
 };
 
 export type TimelineItem =
-  | { type: 'comment'; id: number; at: string; author: string; body: string; internal: boolean }
+  | { type: 'comment'; id: number; at: string; author: string; body: string; internal: boolean; from_requester: boolean }
   | { type: 'event'; id: number; at: string; author: string; kind: 'status' | 'assignee' | 'priority'; old: string; new: string };
 
 export async function ticketDetail(id: number): Promise<{ t: TicketDetail; timeline: TimelineItem[] } | null> {
@@ -130,16 +130,18 @@ export async function ticketDetail(id: number): Promise<{ t: TicketDetail; timel
        to_char(${DUE}, 'YYYY-MM-DD HH24:MI') AS due_at, COALESCE(t.status IN ('new', 'in_progress', 'waiting') AND ${DUE} < localtimestamp, false) AS overdue,
        t.assignee_id, COALESCE(NULLIF(a.name, ''), a.email::text) AS assignee, a.email::text AS assignee_email,
        to_char(t.mail_sent_at, 'YYYY-MM-DD HH24:MI') AS mail_sent_at, t.created_by, t.channel,
-       COALESCE((SELECT NULLIF(u.name, '') FROM users u WHERE u.email = t.created_by), t.created_by) AS creator
+       COALESCE((SELECT NULLIF(u.name, '') FROM users u WHERE u.email = t.created_by), t.created_by) AS creator,
+       t.rating, t.rating_note, to_char(t.rated_at, 'YYYY-MM-DD HH24:MI') AS rated_at
      FROM tickets t LEFT JOIN users r ON r.id = t.requester_id LEFT JOIN users a ON a.id = t.assignee_id
      LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN priorities p ON p.id = t.priority_id
      LEFT JOIN locations l ON l.id = t.location_id LEFT JOIN levels lv ON lv.id = t.level_id
      WHERE t.id = ?`, [id]);
   if (!t) return null;
   const [comments, events] = await Promise.all([
-    all<{ id: number; at: string; author: string; body: string; internal: boolean }>(
-      `SELECT id, to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS at, author_name AS author, body, internal
-       FROM ticket_comments WHERE ticket_id = ? ORDER BY created_at, id`, [id]),
+    all<{ id: number; at: string; author: string; body: string; internal: boolean; from_requester: boolean }>(
+      `SELECT m.id, to_char(m.created_at, 'YYYY-MM-DD HH24:MI:SS') AS at, m.author_name AS author, m.body, m.internal,
+         COALESCE(m.author_id = t.requester_id, false) AS from_requester
+       FROM ticket_comments m JOIN tickets t ON t.id = m.ticket_id WHERE m.ticket_id = ? ORDER BY m.created_at, m.id`, [id]),
     all<{ id: number; at: string; author: string; kind: 'status' | 'assignee' | 'priority'; old: string; new: string }>(
       `SELECT e.id, to_char(e.created_at, 'YYYY-MM-DD HH24:MI:SS') AS at, COALESCE(NULLIF(u.name, ''), e.actor) AS author, e.kind,
          e.old_value AS old, e.new_value AS new
@@ -154,13 +156,13 @@ export async function ticketDetail(id: number): Promise<{ t: TicketDetail; timel
 
 /** Riwayat untuk halaman status publik: pesan untuk pelapor + perubahan status. Tanpa catatan internal. */
 export async function publicTimeline(token: string) {
-  return all<{ at: string; type: 'comment' | 'status'; body: string; author: string }>(
+  return all<{ at: string; type: 'comment' | 'status'; body: string; author: string; from_requester: boolean }>(
     `SELECT * FROM (
        SELECT to_char(m.created_at, 'YYYY-MM-DD HH24:MI') AS at, m.created_at AS ts, m.id, 'comment' AS type, m.body,
-         CASE WHEN m.author_name = ? THEN 'Tim IT' ELSE m.author_name END AS author
+         CASE WHEN m.author_name = ? THEN 'Tim IT' ELSE m.author_name END AS author, COALESCE(m.author_id = t.requester_id, false) AS from_requester
        FROM ticket_comments m JOIN tickets t ON t.id = m.ticket_id WHERE t.public_token = ? AND NOT m.internal
        UNION ALL
-       SELECT to_char(e.created_at, 'YYYY-MM-DD HH24:MI'), e.created_at, e.id, 'status', e.new_value, ''
+       SELECT to_char(e.created_at, 'YYYY-MM-DD HH24:MI'), e.created_at, e.id, 'status', e.new_value, '', false
        FROM ticket_events e JOIN tickets t ON t.id = e.ticket_id WHERE t.public_token = ? AND e.kind = 'status'
      ) x ORDER BY ts DESC, type DESC, id DESC LIMIT 100`, [PIN_ACTOR, token, token]);
 }

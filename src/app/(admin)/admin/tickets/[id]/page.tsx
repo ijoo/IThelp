@@ -7,6 +7,7 @@ import { statusMailReady, mailConfig } from '@/lib/mail';
 import { NOTE_MAX, staffUserId, ticketDetail, ticketFilterOptions, type TimelineItem } from '@/lib/tickets';
 import { fmtDateTime, int } from '@/lib/util';
 import { AdminPage, Csrf, TicketBadge } from '@/components/ui';
+import { RATING_LABEL } from '@/lib/my-tickets';
 
 const SOURCE: Record<string, string> = { web: 'Formulir publik (tanpa login)', google: 'Formulir publik (akun Google)', staff: 'Dibuat Tim IT' };
 const STATUS_ICON: Record<string, string> = { new: 'ri-inbox-line', in_progress: 'ri-tools-line', waiting: 'ri-chat-history-line', resolved: 'ri-checkbox-circle-line', closed: 'ri-lock-line' };
@@ -27,12 +28,12 @@ function Event({ e }: { e: Extract<TimelineItem, { type: 'event' }> }) {
 
 function Comment({ c }: { c: Extract<TimelineItem, { type: 'comment' }> }) {
   return (
-    <li className={'ip-tk-comment' + (c.internal ? ' is-internal' : '')}>
-      <span className="ip-tk-dot" aria-hidden="true"><i className={c.internal ? 'ri-lock-2-line' : 'ri-chat-1-line'} /></span>
+    <li className={'ip-tk-comment' + (c.internal ? ' is-internal' : c.from_requester ? ' is-requester' : '')}>
+      <span className="ip-tk-dot" aria-hidden="true"><i className={c.internal ? 'ri-lock-2-line' : c.from_requester ? 'ri-user-line' : 'ri-chat-1-line'} /></span>
       <div className="ip-tk-bubble">
         <div className="ip-tk-bubble-head">
           <strong>{c.author}</strong>
-          <span className={'badge ' + (c.internal ? 'text-bg-warning' : 'text-bg-primary')}>{c.internal ? 'Catatan internal' : 'Pesan untuk pelapor'}</span>
+          <span className={'badge ' + (c.internal ? 'text-bg-warning' : c.from_requester ? 'text-bg-success' : 'text-bg-primary')}>{c.internal ? 'Catatan internal' : c.from_requester ? 'Dari pelapor' : 'Pesan untuk pelapor'}</span>
           <time className="text-secondary small ms-auto">{fmtDateTime(c.at)}</time>
         </div>
         <div className="ip-tk-body">{c.body}</div>
@@ -175,6 +176,16 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
                 <button className="btn btn-outline-primary btn-sm text-nowrap" type="submit"><i className="ri-hand me-1" aria-hidden="true" />Ambil tiket</button>
               </div>
             </form>
+          ) : null}
+          {t.rating ? (
+            <section className="card">
+              <div className="card-body">
+                <div className="small text-secondary mb-1"><i className="ri-star-smile-line me-1" aria-hidden="true" />Penilaian pelapor{t.rated_at ? ' · ' + fmtDateTime(t.rated_at) : ''}</div>
+                <span className="ip-stars-static" aria-label={'Nilai ' + t.rating + ' dari 5'}>{'★'.repeat(t.rating)}<span>{'★'.repeat(5 - t.rating)}</span></span>
+                <span className="ms-2 fw-semibold">{RATING_LABEL[t.rating]}</span>
+                {t.rating_note ? <p className="small mb-0 mt-1">“{t.rating_note}”</p> : null}
+              </div>
+            </section>
           ) : null}
           <section className="card" aria-labelledby="tk-req">
             <div className="card-header fw-semibold" id="tk-req"><i className="ri-user-line me-1" aria-hidden="true" />Pelapor</div>

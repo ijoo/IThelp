@@ -55,6 +55,7 @@ const HOURS = (a: string, b: string) => `round((avg(EXTRACT(EPOCH FROM ${a} - ${
 export type Summary = {
   created: number; resolved: number; open_from_period: number; open_now: number;
   avg_response_hours: number | null; avg_resolve_hours: number | null; sla_total: number; sla_met: number;
+  avg_rating: number | null; rated: number;
 };
 
 export type Breakdown = { key: string; name: string; icon?: string | null; created: number; resolved: number; open: number; avg_resolve_hours: number | null };
@@ -73,8 +74,10 @@ export async function reportData(per: Period) {
          (SELECT ${HOURS('t.first_response_at', 't.created_at')} FROM tickets t WHERE ${IN('t.created_at')} AND t.first_response_at IS NOT NULL) AS avg_response_hours,
          (SELECT ${HOURS('t.resolved_at', 't.created_at')} FROM tickets t WHERE ${IN('t.resolved_at')}) AS avg_resolve_hours,
          (SELECT count(*)::int FROM tickets t JOIN priorities p ON p.id = t.priority_id WHERE ${IN('t.resolved_at')} AND p.resolve_hours IS NOT NULL) AS sla_total,
-         (SELECT count(*)::int FROM tickets t JOIN priorities p ON p.id = t.priority_id WHERE ${IN('t.resolved_at')} AND p.resolve_hours IS NOT NULL AND ${DUE_OK}) AS sla_met`,
-      [...r, ...r, ...r, ...r, ...r, ...r, ...r]),
+         (SELECT count(*)::int FROM tickets t JOIN priorities p ON p.id = t.priority_id WHERE ${IN('t.resolved_at')} AND p.resolve_hours IS NOT NULL AND ${DUE_OK}) AS sla_met,
+         (SELECT round(avg(t.rating)::numeric, 1)::float FROM tickets t WHERE ${IN('t.rated_at')}) AS avg_rating,
+         (SELECT count(*)::int FROM tickets t WHERE ${IN('t.rated_at')}) AS rated`,
+      [...r, ...r, ...r, ...r, ...r, ...r, ...r, ...r, ...r]),
     all<{ d: string; created: number; resolved: number }>(
       `SELECT to_char(g, 'YYYY-MM-DD') AS d,
          (SELECT count(*)::int FROM tickets t WHERE t.created_at >= g AND t.created_at < g + interval '1 ${bucket}' AND t.created_at < ?::date + 1) AS created,
@@ -135,7 +138,8 @@ export async function reportRows(per: Period) {
        to_char(t.first_response_at, 'YYYY-MM-DD HH24:MI') AS first_response_at, to_char(t.resolved_at, 'YYYY-MM-DD HH24:MI') AS resolved_at,
        round((EXTRACT(EPOCH FROM t.first_response_at - t.created_at) / 3600)::numeric, 1)::float AS response_hours,
        round((EXTRACT(EPOCH FROM t.resolved_at - t.created_at) / 3600)::numeric, 1)::float AS resolve_hours,
-       CASE WHEN t.resolved_at IS NULL OR p.resolve_hours IS NULL THEN '' WHEN ${DUE_OK} THEN 'ya' ELSE 'tidak' END AS sla_met
+       CASE WHEN t.resolved_at IS NULL OR p.resolve_hours IS NULL THEN '' WHEN ${DUE_OK} THEN 'ya' ELSE 'tidak' END AS sla_met,
+       t.rating, t.rating_note
      FROM tickets t LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN priorities p ON p.id = t.priority_id
      LEFT JOIN levels lv ON lv.id = t.level_id LEFT JOIN users r ON r.id = t.requester_id LEFT JOIN users a ON a.id = t.assignee_id
      LEFT JOIN locations l ON l.id = t.location_id

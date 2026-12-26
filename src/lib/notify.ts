@@ -3,7 +3,7 @@
 import { exec } from './db';
 import { TICKET_STATUS } from './config';
 import { logEvent } from './log';
-import { sendMail, ticketNewTeamMail, ticketReceivedMail, ticketStatusMail, type StatusMailData, type TeamMailData, type TicketMailData } from './mail';
+import { sendMail, ticketNewTeamMail, ticketReceivedMail, ticketReplyTeamMail, ticketStatusMail, type ReplyMailData, type StatusMailData, type TeamMailData, type TicketMailData } from './mail';
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -37,5 +37,16 @@ export async function sendStatusMail(to: string, data: StatusMailData, replyTo?:
     await logEvent('info', 'email', 'Perubahan status ' + data.code + ' (' + label + ') dikirim ke ' + to, '', { actor: to });
   } catch (e) {
     await logEvent('error', 'email', 'Gagal mengirim perubahan status ' + data.code + ' ke ' + to, why(e), { actor: to });
+  }
+}
+
+/** Balasan/buka lagi/penilaian pelapor (Tiket Saya) ke petugas atau Tim IT. */
+export async function sendReplyMail(to: string[], data: ReplyMailData): Promise<void> {
+  const list = to.join(', ');
+  try {
+    await sendMail(await ticketReplyTeamMail(to, data));
+    await logEvent('info', 'email', 'Pemberitahuan ' + data.code + ' (dari pelapor) dikirim ke ' + list, '', { actor: data.email });
+  } catch (e) {
+    await logEvent('error', 'email', 'Gagal mengirim pemberitahuan ' + data.code + ' (dari pelapor)', why(e) + '\nPenerima: ' + list, { actor: data.email });
   }
 }

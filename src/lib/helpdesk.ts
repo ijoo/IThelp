@@ -146,7 +146,7 @@ export async function rateHit(key: string, windowSec: number): Promise<void> {
 }
 
 export type PublicTicket = {
-  code: string; subject: string; description: string; status: string; created_at: string; updated_at: string;
+  id: number; has_account: boolean; code: string; subject: string; description: string; status: string; created_at: string; updated_at: string;
   resolved_at: string | null; requester: string; category: string | null; location: string; assignee: string | null;
 };
 
@@ -154,7 +154,7 @@ export type PublicTicket = {
 export async function ticketByToken(token: string): Promise<PublicTicket | null> {
   if (!/^[\w-]{20,40}$/.test(token)) return null;
   return one<PublicTicket>(
-    `SELECT t.code::text AS code, t.subject, t.description, t.status,
+    `SELECT t.id, t.requester_id IS NOT NULL AS has_account, t.code::text AS code, t.subject, t.description, t.status,
        to_char(t.created_at, 'YYYY-MM-DD HH24:MI') AS created_at, to_char(t.updated_at, 'YYYY-MM-DD HH24:MI') AS updated_at,
        to_char(t.resolved_at, 'YYYY-MM-DD HH24:MI') AS resolved_at,
        COALESCE(NULLIF(r.name, ''), NULLIF(t.requester_name, ''), r.email::text, '-') AS requester,

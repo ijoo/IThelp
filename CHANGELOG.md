@@ -2,6 +2,28 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.10.0 — 2026-12-26
+
+Menu **Tiket Saya** untuk pelapor. Semua menu kini sudah berisi.
+
+- **Daftar tiket saya:** tab Semua / Aktif / Perlu jawaban saya / Selesai, pencarian nomor atau judul. Tiket yang
+  menunggu jawaban atau perlu konfirmasi tampil paling atas dengan penanda kuning. Pemberitahuan bila ada tiket yang
+  menunggu jawaban.
+- **Detail tiket:** uraian, rincian, dan percakapan dengan Tim IT (catatan internal tidak pernah tampil).
+- **Balas Tim IT:** tiket "Menunggu pelapor" otomatis kembali ke Diproses (atau Baru bila belum ada petugas).
+- **Tiket Selesai:** "Ya, sudah beres" dengan penilaian 1–5 bintang dan komentar (tiket menjadi Ditutup), atau
+  "Masih bermasalah" untuk membuka lagi tiket dengan penjelasan.
+- **Tiket Ditutup** oleh Tim IT yang belum dinilai bisa dinilai.
+- Bila tiket baru saja diubah Tim IT saat pelapor mengirim, kiriman ditolak dengan pesan yang jelas dan isi pesan tetap.
+- **Email ke petugas** (atau Tim IT bila belum ada petugas) untuk balasan, buka lagi, konfirmasi, dan penilaian;
+  Reply-To = pelapor. Mengikuti pengaturan "Beri tahu Tim IT".
+- **Tim IT:** pesan pelapor diberi tanda "Dari pelapor" di detail tiket, dan penilaian pelapor tampil di samping.
+- **Laporan:** angka utama "Penilaian pelapor" (rata-rata per periode); CSV menambah kolom nilai dan komentar.
+- **Beranda pelapor:** tiket terakhir bisa diklik dan kartu status menuju tab yang sesuai.
+- **Halaman status publik:** tautan ke Tiket Saya untuk menjawab atau mengonfirmasi (bila tiket milik akun pelapor).
+- **Login Google:** tiket lama dengan email yang sama (mis. dicatat Tim IT lewat telepon) ditautkan ke akun pelapor.
+- **Database:** migrasi `008_ticket_rating` (`tickets.rating_note`, `tickets.rated_at`).
+
 ## 0.9.0 — 2026-12-26
 
 Menu **Tim IT**, **Laporan**, dan **Basis Pengetahuan** sudah berisi.

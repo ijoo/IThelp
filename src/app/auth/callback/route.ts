@@ -9,6 +9,7 @@ import { logEvent } from '@/lib/log';
 import { exec, one } from '@/lib/db';
 import { seeOther } from '@/lib/form';
 import { GoogleAuthError, googleCallback } from '@/lib/google';
+import { linkTicketsToUser } from '@/lib/my-tickets';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +46,11 @@ export async function GET(req: Request) {
       await logEvent('info', 'login', 'Akun pelapor baru: ' + user.email, '', { actor: user.email });
     }
     const role = ROLES[row!.role === 'agent' ? 'agent' : 'requester'].label;
+    // Tiket yang dicatat dengan email ini sebelum akunnya ada (Buat Tiket staf / formulir tanpa login) ikut ke Tiket Saya.
+    if (row!.role === 'requester') {
+      const linked = await linkTicketsToUser(row!.id, row!.email);
+      if (linked) await logEvent('info', 'login', linked + ' tiket lama ditautkan ke akun ' + user.email, '', { actor: user.email });
+    }
     await createSession('staff', row!.email);
     await exec('UPDATE users SET last_login_at = localtimestamp(0) WHERE id = ?', [row!.id]);
     await logEvent('info', 'login', 'Login Google (' + role + '): ' + user.email, '', { actor: user.email });

@@ -157,3 +157,18 @@
     form.elements[n].addEventListener('change', function () { sel.value = ''; });
   });
 })();
+
+// Tiket Saya: tampilkan arti bintang yang dipilih (mis. "4 · Baik").
+(function () {
+  'use strict';
+  var labels = ['', 'Sangat kurang', 'Kurang', 'Cukup', 'Baik', 'Sangat baik'];
+  document.querySelectorAll('[data-stars-form]').forEach(function (form) {
+    var hint = form.querySelector('[data-stars-hint]');
+    function show() {
+      var r = form.querySelector('input[name="rating"]:checked');
+      if (hint) { hint.textContent = r ? r.value + ' · ' + labels[+r.value] : 'Pilih 1–5 bintang'; }
+    }
+    form.addEventListener('change', show);
+    show();
+  });
+})();

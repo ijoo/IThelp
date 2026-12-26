@@ -392,3 +392,57 @@ ${link ? `<p style="margin:0 0 20px;text-align:center"><a href="${esc(link)}" st
 </table></td></tr></table></body></html>`;
   return { to, subject, text, html, replyTo };
 }
+
+export type ReplyMailData = {
+  id: number; code: string; subject: string; name: string; email: string; action: 'reply' | 'reopen' | 'confirm' | 'rate';
+  body: string; rating: number | null; newStatus: string;
+};
+
+const REPLY_TITLE: Record<ReplyMailData['action'], string> = {
+  reply: 'Balasan pelapor', reopen: 'Tiket dibuka lagi oleh pelapor', confirm: 'Pelapor mengonfirmasi selesai', rate: 'Penilaian layanan',
+};
+
+/** Pemberitahuan ke petugas (atau Tim IT bila belum ada petugas) saat pelapor membalas/membuka lagi/menilai lewat Tiket Saya. */
+export async function ticketReplyTeamMail(to: string[], t: ReplyMailData): Promise<Mail> {
+  const id = await identity();
+  const link = appUrl() + '/admin/tickets/' + t.id;
+  const title = REPLY_TITLE[t.action];
+  const stars = t.rating ? '★'.repeat(t.rating) + '☆'.repeat(5 - t.rating) + ` (${t.rating}/5)` : '';
+  const status = TICKET_STATUS[t.newStatus]?.[0] ?? t.newStatus;
+  const subject = oneLine(`[${t.code}] ${title}: ${t.subject}`);
+  const text = [
+    `${title} — ${t.code}`,
+    '',
+    `Judul   : ${t.subject}`,
+    `Pelapor : ${t.name}${t.email ? ' <' + t.email + '>' : ''}`,
+    `Status  : ${status}`,
+    ...(stars ? [`Nilai   : ${stars}`] : []),
+    ...(t.body ? ['', t.action === 'confirm' || t.action === 'rate' ? 'Komentar:' : 'Pesan:', t.body] : []),
+    '',
+    `Buka tiket: ${link}`,
+    '',
+    `${id.appName} · ${id.school}`,
+  ].join('\n');
+  const html = `<!doctype html><html lang="id"><body style="margin:0;background:#F5F7FB;font-family:Arial,Helvetica,sans-serif;color:#1F2A3D">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F7FB;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #E1E7EF;border-radius:14px;overflow:hidden">
+<tr><td style="background:#102245;color:#ffffff;padding:16px 24px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8">${esc(title)} · ${esc(id.appName)}</div>
+<div style="font-size:20px;font-weight:700;margin-top:2px">${esc(t.code)}</div></td></tr>
+<tr><td style="padding:22px 24px">
+<h1 style="margin:0 0 6px;font-size:18px;color:#102245">${esc(t.subject)}</h1>
+<p style="margin:0 0 16px;font-size:14px;color:#5E6B7E">${esc(t.name)}${t.email ? ' · ' + esc(t.email) : ''} · status <strong style="color:#102245">${esc(status)}</strong></p>
+${stars ? `<p style="margin:0 0 14px;font-size:20px;color:#B35C00">${esc(stars)}</p>` : ''}
+${t.body ? `<div style="white-space:pre-line;font-size:14px;line-height:1.6;padding:12px 14px;background:#F0F4FA;border-radius:10px;margin:0 0 20px">${esc(t.body)}</div>` : ''}
+<p style="margin:0"><a href="${esc(link)}" style="display:inline-block;background:#034EA2;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:600">Buka tiket</a></p>
+</td></tr>
+<tr><td style="padding:12px 24px;border-top:1px solid #E1E7EF;font-size:12px;color:#5E6B7E">Pemberitahuan otomatis untuk Tim IT ${esc(id.school)}. Atur di Pengaturan &gt; Email.</td></tr>
+</table></td></tr></table></body></html>`;
+  return { to, subject, text, html, replyTo: t.email || undefined };
+}
+
+/** Penerima balasan pelapor: petugas tiket (bila aktif), selain itu semua penerima Tim IT. Kosong = tidak dikirim. */
+export async function replyRecipients(assigneeEmail: string | null): Promise<string[]> {
+  const cfg = await mailConfig();
+  if (!cfg.enabled || !cfg.notifyTeam || mailIncomplete(cfg)) return [];
+  return assigneeEmail && validEmail(assigneeEmail) ? [assigneeEmail.toLowerCase()] : teamRecipients(cfg);
+}

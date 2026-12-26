@@ -141,7 +141,7 @@ function TicketList({ rows, empty, staff }: { rows: TicketBrief[]; empty: React.
         <li key={t.id}>
           <span className={'ip-dash-swatch is-' + (TONE[t.status] ?? 'other')} aria-hidden="true" />
           <span className="ip-dash-ticket-main">
-            {staff ? <a className="ip-dash-ticket-subject" href={'/admin/tickets/' + t.id}>{t.subject}</a> : <span className="ip-dash-ticket-subject">{t.subject}</span>}
+            <a className="ip-dash-ticket-subject" href={(staff ? '/admin/tickets/' : '/admin/my-tickets/') + t.id}>{t.subject}</a>
             <span className="ip-dash-muted">
               {t.code} · {staff ? t.requester + ' · ' : ''}{t.category ?? 'Tanpa kategori'} · {t.created_at}
             </span>
@@ -255,10 +255,10 @@ export function RequesterDashboard({ name, counts, recent }: { name: string; cou
         <a className="btn btn-primary btn-lg" href="/lapor"><i className="ri-add-circle-line me-1" />Buat Tiket</a>
       </section>
       <Tiles counts={counts} base="/admin/" items={[
-        ['new', 'Menunggu ditanggapi', 'ri-inbox-line', 'my-tickets', 'assigned'],
-        ['in_progress', 'Sedang diproses', 'ri-loader-2-line', 'my-tickets', 'repair'],
-        ['waiting', 'Perlu jawaban Anda', 'ri-chat-history-line', 'my-tickets', 'problem'],
-        ['resolved', 'Selesai', 'ri-checkbox-circle-line', 'my-tickets', 'available'],
+        ['new', 'Menunggu ditanggapi', 'ri-inbox-line', 'my-tickets?tab=active', 'assigned'],
+        ['in_progress', 'Sedang diproses', 'ri-loader-2-line', 'my-tickets?tab=active', 'repair'],
+        ['waiting', 'Perlu jawaban Anda', 'ri-chat-history-line', 'my-tickets?tab=waiting', 'problem'],
+        ['resolved', 'Selesai, perlu konfirmasi', 'ri-checkbox-circle-line', 'my-tickets?tab=done', 'available'],
       ]} />
       <section className="ip-dash-card" aria-labelledby="dash-mine">
         <header className="ip-dash-card-head">

@@ -17,8 +17,8 @@ export async function GET(req: Request) {
   const rows = await reportRows(per);
   return csvResponse(`ithelp-laporan-${per.from}_${per.to}.csv`,
     ['nomor', 'dikirim', 'status', 'judul', 'kategori', 'prioritas', 'jenjang', 'pelapor', 'email pelapor', 'asal', 'lokasi', 'petugas',
-      'tanggapan pertama', 'selesai', 'jam sampai tanggapan', 'jam sampai selesai', 'tepat target'],
+      'tanggapan pertama', 'selesai', 'jam sampai tanggapan', 'jam sampai selesai', 'tepat target', 'nilai pelapor', 'komentar nilai'],
     rows.map((r) => [r.code, r.created_at, TICKET_STATUS[String(r.status)]?.[0] ?? r.status, r.subject, r.category, r.priority, r.level, r.requester,
       r.requester_email, (SOURCE[String(r.source)] ?? r.source) + (r.channel ? ' · ' + (TICKET_CHANNELS[String(r.channel)]?.[0] ?? r.channel) : ''), r.location, r.assignee,
-      r.first_response_at, r.resolved_at, r.response_hours, r.resolve_hours, r.sla_met]));
+      r.first_response_at, r.resolved_at, r.response_hours, r.resolve_hours, r.sla_met, r.rating, r.rating_note]));
 }

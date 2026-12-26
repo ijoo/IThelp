@@ -4,6 +4,7 @@ import { rmSync } from 'node:fs';
 import { CATEGORY_ICONS, ROLES, TICKET_CHANNELS } from './config';
 import { TICKET_LIMITS, cleanMultiline, createTicket } from './helpdesk';
 import { kbSave } from './kb-admin';
+import { myTicketAction, RATING_LABEL } from './my-tickets';
 import { column, exec, one, value, type Row } from './db';
 import { PIN_DENIED, createSession, setFlash, setReopen, pinMatches, pinSet, pinValidFormat, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
@@ -11,8 +12,8 @@ import { InventoryError, clean, int, own, str, validEmail } from './util';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 import { errorText, logClear, logEvent, logMarkSeen } from './log';
-import { mailConfig, mailIncomplete, mailReady, mailSave, sendMail, statusMailReady, teamRecipients, testMail, type StatusMailData, type TeamMailData } from './mail';
-import { sendStatusMail, sendTeamMail, sendTicketMail } from './notify';
+import { mailConfig, mailIncomplete, mailReady, mailSave, sendMail, statusMailReady, teamRecipients, testMail, replyRecipients, type ReplyMailData, type StatusMailData, type TeamMailData } from './mail';
+import { sendReplyMail, sendStatusMail, sendTeamMail, sendTicketMail } from './notify';
 import { TicketConflict, staffUserId, updateTicket, type TicketChange } from './tickets';
 import { after } from 'next/server';
 import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl'
@@ -226,6 +227,38 @@ const handlers: Record<string, Handler> = {
     await settingSet('google_domains', domains.join(','));
     await setFlash('Pengaturan login Google disimpan.');
     return '/admin/google';
+  },
+
+  // Tiket Saya (pelapor): balas Tim IT, buka lagi, konfirmasi selesai + penilaian. Hanya tiket milik akun yang login.
+  '/admin/my-tickets': async (c) => {
+    const id = int(c.form.id);
+    const back = '/admin/my-tickets/' + id;
+    if (c.session.role !== 'requester' || !c.session.email) throw new InventoryError('Menu Tiket Saya khusus pelapor.');
+    let ch;
+    try {
+      ch = await myTicketAction(c.session.email, c.form);
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setReopen({ modal: 'my-ticket', data: { id, action: str(c.form.action).slice(0, 20), body: str(c.form.body).slice(0, 1500),
+        rating: str(c.form.rating).slice(0, 1), rating_note: str(c.form.rating_note).slice(0, 500) }, error: e.message });
+      await setFlash(e.message, 'danger');
+      return back;
+    }
+    const what = { reply: 'membalas', reopen: 'membuka lagi', confirm: 'mengonfirmasi selesai', rate: 'menilai' }[ch.action];
+    await logEvent('info', 'ticket', 'Pelapor ' + what + ' tiket ' + ch.code + (ch.rating ? ' (nilai ' + ch.rating + '/5)' : ''), '', { actor: c.session.email });
+    const to = await replyRecipients(ch.assigneeEmail);
+    if (to.length) {
+      const data: ReplyMailData = { id: ch.id, code: ch.code, subject: ch.subject, name: ch.requesterName, email: ch.requesterEmail,
+        action: ch.action, body: ch.body, rating: ch.rating, newStatus: ch.newStatus };
+      after(() => sendReplyMail(to, data));
+    }
+    await setFlash({
+      reply: ch.oldStatus !== ch.newStatus ? 'Balasan terkirim. Tiket kembali ditangani Tim IT.' : 'Pesan terkirim ke Tim IT.',
+      reopen: 'Tiket dibuka lagi. Tim IT akan melanjutkan penanganannya.',
+      confirm: 'Terima kasih! Tiket ditutup dengan penilaian "' + RATING_LABEL[ch.rating ?? 0] + '".',
+      rate: 'Terima kasih atas penilaian Anda.',
+    }[ch.action]);
+    return back;
   },
 
   // Basis Pengetahuan: simpan (baru/ubah), terbitkan/sembunyikan, hapus artikel.

@@ -4,9 +4,9 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.9.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
-dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu Tiket (termasuk Buat Tiket atas nama pelapor), Tim IT,
-Laporan, dan Basis Pengetahuan sudah jalan. Yang masih *Segera hadir*: Tiket Saya untuk pelapor.
+**Status v0.10.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Semua menu sudah jalan: Tiket (termasuk Buat Tiket atas nama
+pelapor), Tim IT, Laporan, Basis Pengetahuan, dan Tiket Saya untuk pelapor.
 
 **Halaman publik** (tanpa membuka panel):
 
@@ -51,6 +51,18 @@ Prioritas menentukan target selesai (SLA); tiket yang lewat target ditandai mera
 
 Laporan lewat telepon, WhatsApp, atau datang langsung dicatat di **Tiket > Buat Tiket**: isi pelapor, saluran,
 masalah, lalu langsung tentukan status awal, prioritas, dan petugas.
+
+## Tiket Saya (pelapor)
+
+Pelapor yang masuk dengan akun Google melihat semua tiketnya di **Tiket Saya**:
+- membalas pertanyaan Tim IT (tiket "Menunggu pelapor" otomatis kembali ke Diproses);
+- untuk tiket **Selesai**: konfirmasi beres dengan penilaian 1–5 bintang (tiket jadi Ditutup), atau **Buka lagi** bila
+  masih bermasalah;
+- menilai tiket yang ditutup Tim IT.
+
+Petugas tiket (atau semua Tim IT bila belum ada petugas) menerima email setiap ada balasan, buka lagi, atau
+penilaian. Tiket yang dicatat dengan email pelapor sebelum akunnya ada ikut tampil setelah ia masuk dengan Google.
+Rata-rata penilaian tampil di Laporan.
 
 ## Tim IT, Laporan, dan Basis Pengetahuan
 

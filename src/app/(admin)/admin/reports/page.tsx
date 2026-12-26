@@ -61,6 +61,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
     ['ri-checkbox-circle-line', 'Tiket selesai', num(s.resolved), 'diselesaikan dalam periode ini'],
     ['ri-time-line', 'Rata-rata tanggapan pertama', hoursText(s.avg_response_hours), 'dari tiket dikirim'],
     ['ri-timer-line', 'Rata-rata penyelesaian', hoursText(s.avg_resolve_hours), 'dari tiket dikirim sampai selesai'],
+    ['ri-star-smile-line', 'Penilaian pelapor', s.avg_rating ? s.avg_rating.toLocaleString('id-ID') + ' / 5' : '-', s.rated ? 'dari ' + num(s.rated) + ' penilaian' : 'belum ada penilaian'],
     ['ri-shield-check-line', 'Selesai tepat target', pct(s.sla_met, s.sla_total), s.sla_total ? num(s.sla_met) + ' dari ' + num(s.sla_total) + ' tiket berprioritas' : 'belum ada tiket berprioritas yang selesai'],
   ];
   const maxSource = Math.max(1, ...d.sources.map((x) => x.created));

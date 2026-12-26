@@ -12,8 +12,8 @@ Dokumen lain:
 
 **Status:** halaman publik (`/`, `/lapor`, `/tiket/<token>`, `/kb`) sejak v0.2.0, email (Pengaturan > Email) sejak
 v0.3.0, dan menu **Tiket** Tim IT (daftar per status + detail/tindak lanjut) sejak v0.5.0. Menu Master Data dihapus di v0.6.0;
-Kategori dan Jenjang dikelola di Pengaturan (v0.7.0 / v0.6.0). Buat Tiket staf sejak v0.8.0; Tim IT, Laporan, dan Basis Pengetahuan sejak v0.9.0. Tiket Saya (pelapor) masih placeholder "Segera hadir" (`PLACEHOLDERS` di
-`config.ts`); pengguna akan meminta isi menu satu per satu.
+Kategori dan Jenjang dikelola di Pengaturan (v0.7.0 / v0.6.0). Buat Tiket staf sejak v0.8.0; Tim IT, Laporan, dan Basis Pengetahuan sejak v0.9.0; Tiket Saya (pelapor) sejak v0.10.0. Semua menu sudah berisi
+(`PLACEHOLDERS` di `config.ts` kosong, mekanismenya tetap untuk menu baru).
 
 ## Aturan wajib
 
@@ -67,6 +67,7 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/app/(admin)/admin/team` + `src/lib/team.ts` | Tim IT: `teamLoad()` (beban kerja), tombol Tersedia/Cuti (`users.available`), penugasan otomatis per kategori (`categories.default_assignee_id`, dipakai `createTicket({ auto_assign: true })` dari `/lapor/kirim`); handler `'/admin/team'` |
 | `src/app/(admin)/admin/reports` + `src/lib/reports.ts` | Laporan: `readPeriod()` (preset menang atas from/to), `reportData()`, ekspor `src/app/reports/export/route.ts` (`reportRows`, staf saja) |
 | `src/app/(admin)/admin/kb` + `src/lib/kb-admin.ts` | Kelola Basis Pengetahuan: daftar, `editor.tsx` (dipakai `new/` dan `[id]/`), `kbSave`; isi dipulihkan dari sessionStorage bila ditolak (`data-kb-editor` di forms.js); handler `'/admin/kb'` |
+| `src/app/(admin)/admin/my-tickets` + `src/lib/my-tickets.ts` | Tiket Saya (pelapor): `myTicketList`/`myTicket` (selalu filter `requester_id` akun login), `myTicketAction` (reply/reopen/confirm/rate, tx + `FOR UPDATE` + cek `version`), `linkTicketsToUser` (dipanggil login Google); handler `'/admin/my-tickets'`; email ke petugas `sendReplyMail` |
 | `src/lib/notify.ts` | Pengiriman email tiket di `after()`: `sendTicketMail`, `sendTeamMail`, `sendStatusMail` (tidak pernah melempar; hasil ke Log) |
 | `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, `teamRecipients` (Tim IT aktif + `mail_team_extra`), isi email `ticketReceivedMail` (pelapor), `ticketNewTeamMail` (Tim IT, Reply-To = pelapor), `ticketStatusMail` (perubahan status, Reply-To = petugas) |
 | `src/lib/public.ts` | Halaman publik: `formToken`/`formTokenOk` (token formulir tanpa sesi), `reportMode()` (mode `google`/`name` + pelapor yang login) |

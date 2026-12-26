@@ -46,7 +46,6 @@ export interface MenuItem {
  * Saat sebuah menu dikerjakan, buat halaman nyatanya (src/app/(admin)/admin/<slug>/page.tsx) lalu hapus dari sini.
  */
 export const PLACEHOLDERS: Record<string, { title: string; icon: string; plan: string[] }> = {
-  'my-tickets': { title: 'Tiket Saya', icon: 'ri-file-list-2-line', plan: ['Daftar tiket yang Anda buat beserta statusnya.', 'Balas pertanyaan Tim IT, konfirmasi selesai, dan beri penilaian layanan.'] },
 };
 
 /** Menu Tim IT dan superadmin. Pengaturan hanya tampil untuk superadmin (PIN_ONLY_PAGES). */
