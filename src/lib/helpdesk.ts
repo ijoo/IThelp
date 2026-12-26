@@ -90,7 +90,8 @@ export function cleanMultiline(v: unknown, max: number): string {
 /** Nomor tiket berikutnya untuk bulan ini: HD-YYMM-NNNN. Harus di dalam tx() (advisory lock). */
 async function nextTicketCode(): Promise<string> {
   const prefix = 'HD-' + (await value<string>("SELECT to_char(localtimestamp, 'YYMM')")) + '-';
-  const last = await value<string>("SELECT max(code::text) FROM tickets WHERE code::text LIKE ? || '%'", [prefix]);
+  // Urut panjang dulu: max() teks menganggap HD-2612-9999 > HD-2612-10000 (nomor ke-10.000 dst. bentrok).
+  const last = await value<string>("SELECT code::text FROM tickets WHERE code::text LIKE ? || '%' ORDER BY length(code::text) DESC, code::text DESC LIMIT 1", [prefix]);
   const n = last ? parseInt(last.slice(prefix.length), 10) + 1 : 1;
   return prefix + String(n).padStart(4, '0');
 }

@@ -100,6 +100,10 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
   berfungsi di route handler, bukan di Server Component. Gagal validasi di modal:
   `setReopen({ modal: '#id', data, error })` lalu render `<span hidden data-reopen=...>` (contoh: `users/page.tsx`).
 - **Halaman** memanggil `await requireStaff('/admin/xxx')` di awal.
+- **Isian dari URL/form:** cek kunci objek dengan `own(OBJ, key)`, jangan `key in OBJ` (lolos untuk `constructor`,
+  `toString`). Id lewat `int()` (di luar rentang integer = 0). Form dengan textarea panjang diberi
+  `data-draft="kunci"` + `data-draft-restore` saat ada reopen: cookie reopen dipotong `fitCookie` (maks ±3,6 KB),
+  isi utuh dipulihkan dari sessionStorage.
 - **Peran:**
 
   | Peran | Sesi | Sumber | Boleh |

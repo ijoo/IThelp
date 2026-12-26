@@ -4,7 +4,7 @@ import { all, exec, insert, one, tx, value } from './db';
 import { PER_PAGE, TICKET_STATUS } from './config';
 import { PIN_ACTOR, type Session } from './auth';
 import { cleanMultiline } from './helpdesk';
-import { InventoryError, int, str } from './util';
+import { InventoryError, int, own, str } from './util';
 
 /** Tab daftar tiket. 'done' = Selesai + Ditutup. */
 export const TICKET_VIEWS = {
@@ -57,7 +57,7 @@ export async function ticketList(view: TicketView, f: TicketFilter, page: number
   else if (int(f.assignee)) where.push('t.assignee_id = ?'), params.push(int(f.assignee));
   const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
   // Tiket baru: terlama dulu (antrean). Lainnya: terbaru diperbarui dulu.
-  const order = SORTS[f.sort] ?? (view === 'new' ? 't.created_at' : 't.updated_at DESC');
+  const order = (own(SORTS, f.sort) ? SORTS[f.sort] : null) ?? (view === 'new' ? 't.created_at' : 't.updated_at DESC');
   const from = `FROM tickets t LEFT JOIN users r ON r.id = t.requester_id LEFT JOIN users a ON a.id = t.assignee_id
     LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN priorities p ON p.id = t.priority_id`;
   const [rows, total] = await Promise.all([
@@ -183,7 +183,7 @@ function authorName(s: Session, agentName: string | null): string {
 export async function updateTicket(s: Session, form: Record<string, unknown>): Promise<TicketChange> {
   const id = int(form.id);
   const status = str(form.status);
-  if (!(status in TICKET_STATUS)) throw new InventoryError('Status tidak dikenal.');
+  if (!own(TICKET_STATUS, status)) throw new InventoryError('Status tidak dikenal.');
   const priorityId = int(form.priority_id) || null;
   const assigneeId = int(form.assignee_id) || null;
   const note = cleanMultiline(form.note, NOTE_MAX + 1);

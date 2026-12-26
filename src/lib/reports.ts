@@ -3,6 +3,7 @@
 // memakai resolved_at.
 import { all, one } from './db';
 import { TICKET_CHANNELS } from './config';
+import { own } from './util';
 
 export type Period = { from: string; to: string; preset: string; label: string };
 
@@ -20,14 +21,14 @@ export const PRESETS: Record<string, string> = {
 /** Periode dari query string (preset menang; kosong = from/to). Bawaan: 30 hari terakhir. Rentang maks. 3 tahun. */
 export function readPeriod(p: Record<string, string | undefined>, now = new Date()): Period {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (!(p.preset && p.preset in PRESETS) && p.from && p.to && ISO.test(p.from) && ISO.test(p.to)) {
+  if (!own(PRESETS, p.preset) && p.from && p.to && ISO.test(p.from) && ISO.test(p.to)) {
     let [from, to] = [p.from, p.to];
     if (from > to) [from, to] = [to, from];
     const min = iso(new Date(new Date(to + 'T00:00:00').getTime() - 3 * 366 * 86400000));
     if (from < min) from = min;
     return { from, to, preset: 'custom', label: 'Periode khusus' };
   }
-  const preset = p.preset && p.preset in PRESETS ? p.preset : '30d';
+  const preset = own(PRESETS, p.preset) ? p.preset! : '30d';
   const back = (days: number) => iso(new Date(today.getTime() - (days - 1) * 86400000));
   let from = back(30), to = iso(today);
   if (preset === '7d') from = back(7);

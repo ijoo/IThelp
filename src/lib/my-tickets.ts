@@ -4,7 +4,7 @@ import { all, exec, insert, one, tx, value } from './db';
 import { PER_PAGE, TICKET_STATUS } from './config';
 import { cleanMultiline } from './helpdesk';
 import { NOTE_MAX, TicketConflict } from './tickets';
-import { InventoryError, clean, int, str } from './util';
+import { InventoryError, clean, int, own, str } from './util';
 
 export const MY_TABS: Record<string, { label: string; icon: string; statuses: string[] }> = {
   '': { label: 'Semua', icon: 'ri-list-check-2', statuses: [] },
@@ -25,7 +25,7 @@ export type MyTicketRow = {
 export async function myTicketList(email: string, f: { tab: string; q: string }, page: number) {
   const where = [`t.requester_id = ${ME}`];
   const params: unknown[] = [email];
-  const st = MY_TABS[f.tab]?.statuses ?? [];
+  const st = own(MY_TABS, f.tab) ? MY_TABS[f.tab].statuses : [];
   if (st.length) where.push(`t.status IN (${st.map(() => '?').join(', ')})`), params.push(...st);
   if (f.q) where.push("(t.code ILIKE '%' || ? || '%' OR t.subject ILIKE '%' || ? || '%')"), params.push(f.q, f.q);
   const w = where.join(' AND ');

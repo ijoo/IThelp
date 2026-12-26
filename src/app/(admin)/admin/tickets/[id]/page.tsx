@@ -104,7 +104,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             </div>
           </section>
 
-          <form className="card" id="tindak" method="post" action="/do/admin/tickets" data-ticket-form={t.status}>
+          <form className="card" id="tindak" method="post" action="/do/admin/tickets" data-ticket-form={t.status} data-draft={'ticket-' + t.id} data-draft-restore={keep ? '' : undefined}>
             <Csrf session={session} />
             <input type="hidden" name="id" value={t.id} />
             <input type="hidden" name="version" value={t.version} />

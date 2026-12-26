@@ -3,13 +3,13 @@
 import { requireStaff } from '@/lib/auth';
 import { MY_TABS, myTicketCounts, myTicketList } from '@/lib/my-tickets';
 import { pageNumber, qs, readParams, type SearchParams } from '@/lib/page';
-import { fmtDateTime, num } from '@/lib/util';
+import { fmtDateTime, num, own } from '@/lib/util';
 import { AdminPage, Pager, TicketBadge } from '@/components/ui';
 
 export default async function MyTicketsPage({ searchParams }: { searchParams: SearchParams }) {
   const session = await requireStaff('/admin/my-tickets');
   const p = await readParams(searchParams);
-  const f = { tab: (p.tab ?? '') in MY_TABS ? p.tab ?? '' : '', q: (p.q ?? '').trim().slice(0, 80) };
+  const f = { tab: own(MY_TABS, p.tab) ? p.tab! : '', q: (p.q ?? '').trim().slice(0, 80) };
   const page = pageNumber(p);
   const [{ rows, total }, counts] = await Promise.all([myTicketList(session.email!, f, page), myTicketCounts(session.email!)]);
   return (

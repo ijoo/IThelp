@@ -61,8 +61,10 @@ function Rated({ t }: { t: MyTicket }) {
 
 function Actions({ session, t, keep, lastTeam }: { session: Session; t: MyTicket; keep: Keep; lastTeam: string | null }) {
   const k = (action: string, field: string) => (keep && keep.action === action ? keep[field] ?? '' : '');
+  // Isi textarea utuh dipulihkan dari sessionStorage bila kiriman ditolak (cookie pengisi ulang dipotong).
+  const draft = (action: string) => ({ 'data-draft': 'my-' + action + '-' + t.id, 'data-draft-restore': keep && keep.action === action ? '' : undefined });
   const reply = (
-    <form className="card" method="post" action="/do/admin/my-tickets" id="balas">
+    <form className="card" method="post" action="/do/admin/my-tickets" id="balas" {...draft('reply')}>
       <Hidden session={session} t={t} action="reply" />
       <div className="card-header fw-semibold"><i className="ri-reply-line me-1" aria-hidden="true" />{t.status === 'waiting' ? 'Jawab Tim IT' : 'Kirim pesan ke Tim IT'}</div>
       <div className="card-body">
@@ -93,7 +95,7 @@ function Actions({ session, t, keep, lastTeam }: { session: Session; t: MyTicket
         <div className="card-body">
           <p className="text-secondary small">Tim IT menandai tiket ini selesai{t.resolved_at ? ' pada ' + fmtDateTime(t.resolved_at) : ''}. Konfirmasi agar tiket ditutup, atau beri tahu bila masih bermasalah.</p>
           <div className="row g-3">
-            <form className="col-md-7" method="post" action="/do/admin/my-tickets" data-stars-form="">
+            <form className="col-md-7" method="post" action="/do/admin/my-tickets" data-stars-form="" {...draft('confirm')}>
               <Hidden session={session} t={t} action="confirm" />
               <div className="ip-my-choice is-ok h-100">
                 <h3 className="h6"><i className="ri-thumb-up-line me-1" aria-hidden="true" />Ya, sudah beres</h3>
@@ -103,7 +105,7 @@ function Actions({ session, t, keep, lastTeam }: { session: Session; t: MyTicket
                 <button className="btn btn-success" type="submit"><i className="ri-check-double-line me-1" aria-hidden="true" />Konfirmasi &amp; tutup tiket</button>
               </div>
             </form>
-            <form className="col-md-5" method="post" action="/do/admin/my-tickets">
+            <form className="col-md-5" method="post" action="/do/admin/my-tickets" {...draft('reopen')}>
               <Hidden session={session} t={t} action="reopen" />
               <div className="ip-my-choice h-100">
                 <h3 className="h6"><i className="ri-error-warning-line me-1" aria-hidden="true" />Masih bermasalah</h3>
@@ -122,7 +124,7 @@ function Actions({ session, t, keep, lastTeam }: { session: Session; t: MyTicket
   return (
     <>
       <Rated t={t} />
-      <form className="card" method="post" action="/do/admin/my-tickets" data-stars-form="" id="nilai">
+      <form className="card" method="post" action="/do/admin/my-tickets" data-stars-form="" id="nilai" {...draft('rate')}>
         <Hidden session={session} t={t} action="rate" />
         <div className="card-header fw-semibold"><i className="ri-star-smile-line me-1" aria-hidden="true" />Beri penilaian layanan</div>
         <div className="card-body">

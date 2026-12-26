@@ -38,8 +38,9 @@ export async function POST(req: Request) {
       await setFlash('Masuk dengan akun Google sekolah dulu untuk mengirim tiket. Isian Anda tetap tersimpan.', 'warning');
       return seeOther(BACK);
     }
-    if (!csrfOk(session, f.csrf)) return fail('Sesi formulir berakhir. Silakan kirim lagi.');
   }
+  // Pelapor yang login (mode apa pun): tiket tercatat atas nama akunnya, jadi token CSRF sesi wajib cocok.
+  if (session && reporter && !csrfOk(session, f.csrf)) return fail('Sesi formulir berakhir. Silakan kirim lagi.');
   const ip = await clientIp();
   const rateKey = 'lapor:' + (reporter ? reporter.email : ip);
   if (!(await rateAllowed(rateKey, reporter ? 10 : 5, RATE_WINDOW))) {

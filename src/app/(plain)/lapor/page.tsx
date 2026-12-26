@@ -59,7 +59,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
                   <button className="btn btn-link btn-sm ms-auto p-0" type="submit">Bukan Anda? Keluar</button>
                 </form>
               ) : null}
-              <form method="post" action="/lapor/kirim" className="ip-pub-form">
+              <form method="post" action="/lapor/kirim" className="ip-pub-form" data-draft="lapor" data-draft-restore={reopen?.modal === 'lapor' ? '' : undefined}>
                 <input type="hidden" name="form_token" value={formToken()} />
                 {session ? <input type="hidden" name="csrf" value={session.csrf} /> : null}
                 <div className="ip-pub-hp" aria-hidden="true">

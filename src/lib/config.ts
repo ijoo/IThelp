@@ -16,7 +16,7 @@ export const PER_PAGE = 50;
 export type Role = 'superadmin' | 'agent' | 'requester';
 export const ROLES: Record<Role, { label: string; desc: string }> = {
   superadmin: { label: 'Superadmin', desc: 'Login PIN: semua menu, termasuk pengaturan sistem.' },
-  agent: { label: 'Tim IT', desc: 'Menangani tiket: menerima, menugaskan, menanggapi, dan menyelesaikan; mengelola master data dan basis pengetahuan.' },
+  agent: { label: 'Tim IT', desc: 'Menangani tiket: menerima, menugaskan, menanggapi, dan menyelesaikan; mengelola basis pengetahuan dan laporan.' },
   requester: { label: 'Pelapor', desc: 'Membuat tiket keluhan/masalah IT dan memantau tiketnya sendiri.' },
 };
 /** Peran yang bisa diberikan ke email Google. */

@@ -31,9 +31,11 @@ export function str(v: unknown): string {
   return v === null || v === undefined ? '' : String(v);
 }
 
+/** Bilangan bulat dari isian. Di luar rentang integer PostgreSQL (±2^31) = 0, supaya id/URL asal-asalan
+ * (mis. /admin/tickets/99999999999) tidak membuat query galat "out of range". */
 export function int(v: unknown): number {
   const n = parseInt(str(v), 10);
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) && Math.abs(n) <= 2147483647 ? n : 0;
 }
 
 function squash(v: unknown): string {

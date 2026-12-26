@@ -172,3 +172,35 @@
     show();
   });
 })();
+
+// Isian panjang tidak boleh hilang bila kiriman ditolak server. Cookie pengisi ulang form dibatasi ±4 KB, jadi teks
+// panjang di sana dipotong. Isi utuh setiap textarea disimpan di sessionStorage saat form[data-draft] dikirim, lalu
+// dipulihkan bila halaman dibuka lagi dengan data-draft-restore (kiriman ditolak). Selain itu draf dibuang.
+(function () {
+  'use strict';
+  function get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { if (v === null) { sessionStorage.removeItem(k); } else { sessionStorage.setItem(k, v); } } catch (e) { /* abaikan */ } }
+  document.querySelectorAll('form[data-draft]').forEach(function (form) {
+    var key = 'draft:' + form.dataset.draft;
+    var saved = null;
+    try { saved = JSON.parse(get(key) || 'null'); } catch (e) { saved = null; }
+    put(key, null);
+    if (saved && form.hasAttribute('data-draft-restore')) {
+      Object.keys(saved).forEach(function (name) {
+        var el = form.elements[name];
+        var v = saved[name];
+        // Hanya bila isian di halaman kosong atau versi terpotong dari draf (bukan isian lain yang lebih baru).
+        if (el && el.tagName === 'TEXTAREA' && typeof v === 'string' && v.length > el.value.length
+          && v.replace(/\r\n?/g, '\n').indexOf(el.value.replace(/\r\n?/g, '\n')) === 0) {
+          el.value = v;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+    }
+    form.addEventListener('submit', function () {
+      var o = {};
+      form.querySelectorAll('textarea[name]').forEach(function (t) { if (t.value) { o[t.name] = t.value; } });
+      put(key, Object.keys(o).length ? JSON.stringify(o) : null);
+    });
+  });
+})();

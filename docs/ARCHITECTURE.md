@@ -207,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.10.1 | Perbaikan review: `fitCookie` + draf sessionStorage (`form[data-draft]`), `int()` dibatasi rentang integer, `own()` untuk semua cek kunci objek |
 | v0.10.0 | Tiket Saya pelapor (`my-tickets.ts`, penilaian `tickets.rating`/`rating_note`/`rated_at`, email balasan ke petugas, tautan tiket lama saat login Google) |
 | v0.9.0 | Tim IT (`team.ts`, `users.available`, penugasan otomatis per kategori), Laporan (`reports.ts`, ekspor CSV `/reports/export`), kelola Basis Pengetahuan (`kb-admin.ts`) |
 | v0.8.0 | Buat Tiket staf (`/admin/new-ticket`, `tickets.channel`, `createTicket` menerima status/prioritas/petugas); email job dipindah ke `notify.ts` |

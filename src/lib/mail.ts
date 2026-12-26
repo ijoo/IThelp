@@ -5,7 +5,7 @@ import { appUrl } from './auth';
 import { column } from './db';
 import { TICKET_STATUS } from './config';
 import { settings, settingSet, identity } from './settings';
-import { InventoryError, validEmail } from './util';
+import { InventoryError, own, validEmail } from './util';
 
 export type Security = 'starttls' | 'ssl' | 'none';
 export type Preset = { label: string; transport: 'smtp' | 'api'; host?: string; port?: number; security?: Security; user?: string; note: string };
@@ -55,7 +55,7 @@ export async function mailConfig(): Promise<MailConfig> {
   const security = (['starttls', 'ssl', 'none'] as const).find((x) => x === s.mail_security) ?? 'starttls';
   return {
     enabled: s.mail_enabled === '1',
-    provider: s.mail_provider && s.mail_provider in MAIL_PRESETS ? s.mail_provider : 'smtp2go',
+    provider: own(MAIL_PRESETS, s.mail_provider) ? s.mail_provider! : 'smtp2go',
     host: s.mail_host ?? '', port: Number(s.mail_port) || 587, security,
     user: s.mail_user ?? '', pass: s.mail_pass ?? '', apiKey: s.mail_api_key ?? '',
     fromEmail: s.mail_from_email ?? '', fromName: s.mail_from_name ?? '', replyTo: s.mail_reply_to ?? '',
@@ -106,7 +106,7 @@ export async function teamRecipients(c?: MailConfig): Promise<string[]> {
 
 export async function mailSave(form: Record<string, unknown>): Promise<void> {
   const str = (k: string, max = 200) => String(form[k] ?? '').trim().slice(0, max);
-  const provider = str('provider') in MAIL_PRESETS ? str('provider') : 'custom';
+  const provider = own(MAIL_PRESETS, str('provider')) ? str('provider') : 'custom';
   const security = (['starttls', 'ssl', 'none'] as const).find((x) => x === str('security')) ?? 'starttls';
   const port = Number(str('port')) || 0;
   const fromEmail = str('from_email', 120).toLowerCase();

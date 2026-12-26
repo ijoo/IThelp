@@ -263,7 +263,34 @@ export async function readFlash(): Promise<[string, string] | null> {
 
 /** Isian form yang gagal disimpan, untuk membuka modal lagi di halaman berikutnya. */
 export async function setReopen(data: unknown): Promise<void> {
-  (await cookies()).set(REOPEN_COOKIE, encodeURIComponent(JSON.stringify(data)), { path: '/', sameSite: 'lax', secure: secureCookies(), maxAge: 60 });
+  (await cookies()).set(REOPEN_COOKIE, fitCookie(data), { path: '/', sameSite: 'lax', secure: secureCookies(), maxAge: 60 });
+}
+
+/** Batas isi cookie pengisi ulang. Browser membuang cookie di atas ±4 KB, sehingga seluruh isian form ikut hilang. */
+const REOPEN_MAX = 3600;
+
+/**
+ * JSON ter-encode yang pasti muat di cookie: teks terpanjang dipotong bertahap sampai muat. Isi utuh textarea
+ * dipulihkan di browser dari sessionStorage (form[data-draft] di forms.js).
+ */
+export function fitCookie(data: unknown): string {
+  let out = encodeURIComponent(JSON.stringify(data));
+  if (out.length <= REOPEN_MAX) return out;
+  const copy = JSON.parse(JSON.stringify(data));
+  for (let i = 0; i < 40 && out.length > REOPEN_MAX; i++) {
+    let best: { o: Record<string, unknown>; k: string; n: number } | null = null;
+    const walk = (o: Record<string, unknown>) => {
+      for (const [k, v] of Object.entries(o)) {
+        if (typeof v === 'string') { if (!best || v.length > best.n) best = { o, k, n: v.length }; } else if (v && typeof v === 'object') walk(v as Record<string, unknown>);
+      }
+    };
+    walk(copy);
+    const b = best as { o: Record<string, unknown>; k: string; n: number } | null;
+    if (!b || b.n === 0) break;
+    b.o[b.k] = Array.from(b.o[b.k] as string).slice(0, Math.floor(b.n / 2)).join('');
+    out = encodeURIComponent(JSON.stringify(copy));
+  }
+  return out.length <= REOPEN_MAX ? out : encodeURIComponent('null');
 }
 
 export async function readReopen<T = any>(): Promise<T | null> {

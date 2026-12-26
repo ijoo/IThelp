@@ -336,7 +336,7 @@ const handlers: Record<string, Handler> = {
       const email = str(f.requester_email).trim().toLowerCase().slice(0, TICKET_LIMITS.email + 1);
       if (email && !validEmail(email)) throw new InventoryError('Email pelapor tidak valid.');
       const contact = clean(f.requester_contact, TICKET_LIMITS.contact);
-      const channel = str(f.channel) in TICKET_CHANNELS ? str(f.channel) : '';
+      const channel = own(TICKET_CHANNELS, str(f.channel)) ? str(f.channel) : '';
       if (!channel) throw new InventoryError('Pilih dari mana laporan diterima.');
       const subject = clean(f.subject, TICKET_LIMITS.subject + 1);
       if (!subject) throw new InventoryError('Judul masalah wajib diisi.');

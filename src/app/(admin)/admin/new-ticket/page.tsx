@@ -33,7 +33,7 @@ export default async function NewTicketPage() {
         Catat laporan yang masuk lewat telepon, WhatsApp, atau datang langsung atas nama pelapor. Pelapor juga bisa membuat
         tiket sendiri di <a href="/lapor" target="_blank" rel="noopener">halaman publik</a>.
       </p>
-      <form method="post" action="/do/admin/new-ticket" data-new-ticket="" data-people={json(people)}>
+      <form method="post" action="/do/admin/new-ticket" data-new-ticket="" data-people={json(people)} data-draft="new-ticket" data-draft-restore={has ? '' : undefined}>
         <Csrf session={session} />
         <div className="row g-3">
           <div className="col-xl-8 d-grid gap-3 align-content-start">

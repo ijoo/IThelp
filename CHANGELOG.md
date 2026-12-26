@@ -2,6 +2,26 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.10.1 — 2026-12-26
+
+Perbaikan hasil review kode.
+
+- **Isian panjang tidak hilang lagi saat kiriman ditolak.** Cookie pengisi ulang form dibuang browser bila lebih dari
+  ±4 KB, sehingga uraian tiket sekitar 2.000 karakter (batasnya 4.000) ikut hilang seluruhnya bila formulir ditolak
+  (mis. token kedaluwarsa atau tiket baru saja diubah orang lain). Sekarang cookie dipotong supaya selalu muat
+  (`fitCookie`), dan isi utuh textarea dipulihkan dari sessionStorage (`form[data-draft]` di `forms.js`). Berlaku di
+  `/lapor`, Buat Tiket, detail tiket Tim IT, dan Tiket Saya.
+- **Halaman error 500 dari URL/isian asal-asalan**:
+  - id di luar rentang integer (mis. `/admin/tickets/99999999999`, `/kb/99999999999`, filter kategori): sekarang 404 /
+    diabaikan (`int()` mengembalikan 0);
+  - nama bawaan objek JavaScript (`?sort=constructor`, `?preset=toString`, status `constructor` di form tiket,
+    saluran/penyedia email): pengecekan `x in OBJEK` diganti `own()`.
+- **Formulir `/lapor`:** pelapor yang sedang login kini selalu dicek token CSRF sesinya, juga saat Login Google belum
+  diatur (mode nama).
+- Nomor tiket: urutan nomor terakhir memakai panjang teks dulu, supaya nomor ke-10.000 dalam sebulan tidak bentrok.
+- Deskripsi peran Tim IT tidak lagi menyebut menu Master Data (sudah dihapus sejak 0.6.0).
+- Tes baru `tests/input.test.ts`.
+
 ## 0.10.0 — 2026-12-26
 
 Menu **Tiket Saya** untuk pelapor. Semua menu kini sudah berisi.
