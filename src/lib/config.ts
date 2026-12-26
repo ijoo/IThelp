@@ -86,6 +86,7 @@ export const STAFF_MENU: MenuItem[] = [
     { label: 'Identitas & SSL', url: '/admin/identity', icon: 'ri-building-line' },
     { label: 'Pengguna & Peran', url: '/admin/users', icon: 'ri-shield-user-line' },
     { label: 'Login Google', url: '/admin/google', icon: 'ri-google-line' },
+    { label: 'Email', url: '/admin/email', icon: 'ri-mail-settings-line' },
     { label: 'Backup & Restore', url: '/admin/backup', icon: 'ri-database-2-line' },
     { label: 'Ganti PIN', url: '/admin/pin', icon: 'ri-lock-password-line' },
     { label: 'Log', url: '/admin/logs', icon: 'ri-file-list-3-line' },
@@ -106,4 +107,4 @@ export const REQUESTER_PAGES = REQUESTER_MENU.map((m) => m.url!);
 export const REQUESTER_ONLY_PAGES = ['/admin/my-tickets'];
 
 /** Halaman yang hanya bisa dibuka setelah masuk dengan PIN. */
-export const PIN_ONLY_PAGES = ['/admin/identity', '/admin/users', '/admin/google', '/admin/backup', '/admin/pin', '/admin/logs'];
+export const PIN_ONLY_PAGES = ['/admin/identity', '/admin/users', '/admin/google', '/admin/email', '/admin/backup', '/admin/pin', '/admin/logs'];

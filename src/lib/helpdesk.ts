@@ -57,7 +57,7 @@ export async function requesterDashboard(email: string) {
 
 // ---------------------------------------------------------------- tiket dari halaman publik (/lapor)
 
-export const TICKET_LIMITS = { subject: 120, description: 4000, name: 80, contact: 80, location: 80 };
+export const TICKET_LIMITS = { subject: 120, description: 4000, name: 80, contact: 40, email: 120, location: 80 };
 
 export type TicketInput = {
   subject: string;
@@ -68,6 +68,7 @@ export type TicketInput = {
   requester_id: number | null;
   requester_name: string;
   requester_contact: string;
+  requester_email: string;
   source: 'web' | 'google' | 'staff';
   created_by: string;
 };
@@ -93,10 +94,10 @@ export async function createTicket(t: TicketInput): Promise<{ id: number; code: 
     const token = randomBytes(18).toString('base64url');
     const locationId = t.location ? await value<number>('SELECT id FROM locations WHERE name = ? AND active', [t.location]) : null;
     const row = await one<{ id: number }>(
-      `INSERT INTO tickets (code, requester_id, requester_name, requester_contact, category_id, level_id, location_id, location_text,
-         subject, description, source, public_token, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      [code, t.requester_id, t.requester_name, t.requester_contact, t.category_id, t.level_id, locationId, t.location,
+      `INSERT INTO tickets (code, requester_id, requester_name, requester_contact, requester_email, category_id, level_id, location_id,
+         location_text, subject, description, source, public_token, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      [code, t.requester_id, t.requester_name, t.requester_contact, t.requester_email, t.category_id, t.level_id, locationId, t.location,
         t.subject, t.description, t.source, token, t.created_by],
     );
     return { id: row!.id, code, token };

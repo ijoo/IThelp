@@ -7,14 +7,16 @@ import { TICKET_LIMITS, cleanMultiline, createTicket, rateAllowed, rateHit } fro
 import { formTokenOk, reportMode } from '@/lib/public';
 import { logEvent } from '@/lib/log';
 import { setupDone } from '@/lib/settings';
-import { value } from '@/lib/db';
-import { InventoryError, clean, cleanRequired, int, len, str } from '@/lib/util';
+import { InventoryError, clean, cleanRequired, int, len, str, validEmail } from '@/lib/util';
+import { mailReady, sendMail, ticketReceivedMail, type TicketMailData } from '@/lib/mail';
+import { exec, value } from '@/lib/db';
+import { after } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
 const BACK = '/lapor';
 const RATE_WINDOW = 15 * 60; // detik: tanpa login 5 tiket / IP, dengan login 10 tiket / akun
-const KEEP = ['subject', 'description', 'category_id', 'level_id', 'location', 'requester_name', 'requester_contact'];
+const KEEP = ['subject', 'description', 'category_id', 'level_id', 'location', 'requester_name', 'requester_email', 'requester_contact'];
 
 export async function POST(req: Request) {
   if (!(await setupDone())) return seeOther('/setup');
@@ -54,22 +56,44 @@ export async function POST(req: Request) {
     const location = clean(f.location, TICKET_LIMITS.location);
     let name = '';
     let contact = '';
+    let email = reporter ? reporter.email : '';
     if (!reporter) {
       name = cleanRequired(f.requester_name, TICKET_LIMITS.name, 'Nama pelapor');
       contact = clean(f.requester_contact, TICKET_LIMITS.contact);
+      email = str(f.requester_email).trim().toLowerCase().slice(0, TICKET_LIMITS.email + 1);
+      if (email && !validEmail(email)) throw new InventoryError('Alamat email tidak valid. Kosongkan bila tidak ingin menerima nomor tiket lewat email.');
     }
     const t = await createTicket({
       subject, description, category_id: categoryId, level_id: levelId, location,
-      requester_id: reporter?.id ?? null, requester_name: reporter ? reporter.name : name, requester_contact: contact,
+      requester_id: reporter?.id ?? null, requester_name: reporter ? reporter.name : name, requester_contact: contact, requester_email: email,
       source: reporter ? 'google' : 'web', created_by: reporter ? reporter.email : name + ' (formulir publik)',
     });
     await rateHit(rateKey, RATE_WINDOW);
     await logEvent('info', 'ticket', 'Tiket baru ' + t.code + ' dari ' + (reporter ? reporter.email : name + ' (tanpa login)') + ': ' + subject, '',
       { actor: reporter ? reporter.email : name });
-    await setFlash('Tiket ' + t.code + ' terkirim. Tim IT akan menindaklanjutinya. Simpan tautan halaman ini untuk memantau statusnya.');
+    // Email nomor tiket dikirim setelah respons (pelapor tidak menunggu server SMTP). Hasilnya dicatat di Log.
+    const mailOn = email !== '' && (await mailReady());
+    if (mailOn) {
+      const categoryName = (await value<string>('SELECT name::text FROM categories WHERE id = ?', [categoryId])) ?? '';
+      const data = { code: t.code, token: t.token, subject, category: categoryName, name: reporter ? reporter.name : name, description };
+      after(() => sendTicketMail(t.id, email, data));
+    }
+    await setFlash('Tiket ' + t.code + ' terkirim. Tim IT akan menindaklanjutinya.'
+      + (mailOn ? ' Nomor tiket juga dikirim ke ' + email + '.' : '') + ' Simpan tautan halaman ini untuk memantau statusnya.');
     return seeOther('/tiket/' + t.token);
   } catch (e) {
     if (e instanceof InventoryError) return fail(e.message);
     throw e;
+  }
+}
+
+/** Kirim email nomor tiket; tidak pernah melempar (dipanggil lewat after()). Berhasil = mail_sent_at diisi. */
+async function sendTicketMail(ticketId: number, to: string, data: TicketMailData): Promise<void> {
+  try {
+    await sendMail(await ticketReceivedMail(to, data));
+    await exec('UPDATE tickets SET mail_sent_at = localtimestamp(0) WHERE id = ?', [ticketId]);
+    await logEvent('info', 'email', 'Nomor tiket ' + data.code + ' dikirim ke ' + to, '', { actor: to });
+  } catch (e) {
+    await logEvent('error', 'email', 'Gagal mengirim nomor tiket ' + data.code + ' ke ' + to, String((e as Error)?.message ?? e), { actor: to });
   }
 }

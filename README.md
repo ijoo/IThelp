@@ -4,7 +4,7 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.2.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+**Status v0.3.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
 dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu panel Tim IT (Tiket, Master Data,
 Tim IT, Laporan, kelola Basis Pengetahuan) masih menampilkan halaman *Segera hadir* berisi rencana isinya, dan
 dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
@@ -21,14 +21,30 @@ dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
 Formulir publik dilindungi cek asal request, token formulir (4 jam), kolom jebakan bot, dan batas 5 tiket per 15
 menit per IP (10 per akun Google).
 
+## Email nomor tiket
+
+Atur di **Pengaturan > Email** (login PIN):
+1. Pilih penyedia. Pilihannya SMTP2GO (SMTP atau API HTTPS), Gmail/Workspace, Microsoft 365, Brevo, Mailgun,
+   SendGrid, Amazon SES, Zoho, atau SMTP lain.
+2. Isi username/password (atau API Key SMTP2GO) dan email pengirim yang sudah diverifikasi di penyedia.
+3. Simpan, lalu **Kirim email uji**.
+4. Centang **Aktifkan email**.
+
+Setelah aktif, pelapor menerima email berisi nomor tiket dan tautan status setiap kali mengirim tiket. Tujuannya
+email akun Google pelapor, atau kolom Email di formulir bila Login Google belum diatur. Hasil setiap pengiriman ada
+di Pengaturan > Log (sumber Email).
+
+Bila koneksi ke server SMTP gagal, penyedia VPS mungkin memblokir port SMTP. Coba port 2525 (SMTP2GO), atau pilih
+**SMTP2GO (API HTTPS)**, yang memakai port 443. Password dan API Key disimpan di database, jadi ikut di file backup.
+
 **Menu:**
 - **Dashboard**: tiket per status, antrean tanpa petugas, tiket aktif per kategori dan prioritas, beban Tim IT,
   serta kartu server (khusus superadmin).
 - **Tiket**: Semua Tiket, Baru, Diproses, Menunggu Pelapor, Selesai, Buat Tiket.
 - **Master Data**: Kategori Masalah, Prioritas & SLA, Lokasi / Ruangan, Jenjang.
 - **Tim IT**, **Laporan**, **Basis Pengetahuan**.
-- **Pengaturan** (superadmin): Identitas & SSL, Pengguna & Peran, Login Google, Backup & Restore (lokal + Google
-  Drive), Ganti PIN, Log.
+- **Pengaturan** (superadmin): Identitas & SSL, Pengguna & Peran, Login Google, Email (SMTP / SMTP2GO API), Backup &
+  Restore (lokal + Google Drive), Ganti PIN, Log.
 - Pelapor punya menu sendiri: Beranda, Buat Tiket, Tiket Saya, Basis Pengetahuan.
 
 ## Pasang di VPS baru
@@ -159,7 +175,7 @@ berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restor
 
 | Peran | Cara masuk | Akses |
 |---|---|---|
-| **Superadmin** | PIN | Semua menu, termasuk Pengaturan (Identitas & SSL, Pengguna & Peran, Login Google, Backup & Restore, Ganti PIN, Log). |
+| **Superadmin** | PIN | Semua menu, termasuk Pengaturan (Identitas & SSL, Pengguna & Peran, Login Google, Email, Backup & Restore, Ganti PIN, Log). |
 | **Tim IT** | Google, email didaftarkan di Pengguna & Peran | Menangani tiket, master data, Tim IT, Laporan, Basis Pengetahuan. Tidak bisa membuka Pengaturan. |
 | **Pelapor** | Google, email domain sekolah mana pun | Akun dibuat otomatis saat pertama kali masuk. Hanya Beranda, Buat Tiket, Tiket Saya, Basis Pengetahuan. Selama Login Google belum diatur, siapa pun bisa membuat tiket di `/lapor` dengan mengisi nama. |
 

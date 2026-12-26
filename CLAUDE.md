@@ -58,6 +58,7 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/app/denied/route.ts` | Pasang pesan "akses ditolak" lalu redirect (Server Component tidak bisa set cookie) |
 | `src/lib/db.ts` | Helper SQL: `all`, `one`, `value`, `column`, `exec`, `insert`, `tx` |
 | `src/lib/helpdesk.ts` | Query helpdesk: Dashboard, `createTicket` (nomor `HD-YYMM-NNNN` di `tx()`), `rateAllowed`/`rateHit`, `ticketByToken`, KB publik. Logika tiket lain ditambahkan di sini |
+| `src/lib/mail.ts` | Email keluar: `MAIL_PRESETS` (SMTP2GO SMTP/API, Gmail, M365, Brevo, Mailgun, SendGrid, SES, Zoho, lain), `mailConfig`/`mailSave` (settings `mail_*`), `sendMail` (nodemailer atau API SMTP2GO), `smtpError`, isi email `ticketReceivedMail` |
 | `src/lib/public.ts` | Halaman publik: `formToken`/`formTokenOk` (token formulir tanpa sesi), `reportMode()` (mode `google`/`name` + pelapor yang login) |
 | `src/components/public.tsx` | `PublicShell` (header/nav/footer halaman publik); gaya di `public/assets/css/public.css` |
 | `src/lib/actions.ts` | Handler form, dibungkus `guard()` (InventoryError → flash merah) |
@@ -106,6 +107,10 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
   ditentukan `googleReady()`: sudah diatur → wajib login Google; belum → nama pelapor wajib.
 - **Login Google `next`:** hanya tujuan yang lolos `safeNext()` (halaman publik `/lapor`, `/kb`, `/tiket`). Jangan
   longgarkan regex-nya ke URL bebas (open redirect).
+- **Email:** kirim dari route handler lewat `after()` (next/server) supaya respons tidak menunggu SMTP; fungsi yang
+  dipanggil di `after()` tidak boleh melempar (catat ke `logEvent('…', 'email', …)`). Subjek lewat `oneLine()`, isi HTML
+  lewat `esc()`. Rahasia `mail_pass`/`mail_api_key` tidak pernah dirender ke halaman. Uji lokal: penangkap SMTP
+  (`smtp-server` di scratchpad) dan `SMTP2GO_API_URL=http://127.0.0.1:PORT/...` untuk meniru API.
 - **Tautan status tiket** `/tiket/<public_token>` adalah rahasia (token acak 18 byte). Jangan tampilkan catatan internal
   atau data pribadi lain di sana; jangan buat pencarian tiket publik berdasarkan nomor (`code` berurutan, mudah ditebak).
 - **Data pelapor milik sendiri:** saat membuat halaman tiket untuk pelapor, selalu filter

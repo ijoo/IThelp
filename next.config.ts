@@ -4,7 +4,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Halaman cetak dan unduhan CSV dibuat di server; tidak ada gambar yang perlu dioptimasi.
   images: { unoptimized: true },
-  serverExternalPackages: ['postgres'],
+  serverExternalPackages: ['postgres', 'nodemailer'],
   async headers() {
     return [{
       source: '/:path*',

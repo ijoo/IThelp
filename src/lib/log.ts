@@ -19,6 +19,7 @@ export const LOG_SOURCES: Record<string, string> = {
   drive: 'Google Drive',
   restore: 'Restore',
   ticket: 'Tiket',
+  email: 'Email',
   update: 'Update',
   ssl: 'SSL',
   system: 'Server',

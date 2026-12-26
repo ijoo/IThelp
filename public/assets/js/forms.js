@@ -57,3 +57,24 @@
     });
   });
 })();
+
+// Pengaturan > Email: memilih penyedia mengisi host/port/keamanan/username bawaan dan menukar kolom SMTP ↔ API Key.
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-mail-form]');
+  if (!form) { return; }
+  var presets = JSON.parse(form.dataset.mailPresets || '{}');
+  var select = form.querySelector('[data-mail-preset]');
+  var note = form.querySelector('[data-mail-note]');
+  select.addEventListener('change', function () {
+    var p = presets[select.value];
+    if (!p) { return; }
+    if (note) { note.textContent = p.note; }
+    form.querySelectorAll('[data-mail-show]').forEach(function (el) { el.hidden = el.dataset.mailShow !== p.transport; });
+    if (p.transport !== 'smtp' || select.value === 'custom') { return; }
+    form.elements.host.value = p.host;
+    form.elements.port.value = p.port;
+    form.elements.security.value = p.security;
+    if (p.user) { form.elements.user.value = p.user; }
+  });
+})();

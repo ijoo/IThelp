@@ -7,17 +7,18 @@ import { TICKET_LIMITS, formOptions, kbList } from '@/lib/helpdesk';
 import { formToken, reportMode } from '@/lib/public';
 import { readParams, type SearchParams } from '@/lib/page';
 import { int } from '@/lib/util';
+import { mailReady } from '@/lib/mail';
 import { GoogleMark, PublicShell } from '@/components/public';
 
 export const metadata = { title: 'Buat Tiket | IT Helpdesk' };
 
-type Keep = Partial<Record<'subject' | 'description' | 'category_id' | 'level_id' | 'location' | 'requester_name' | 'requester_contact', string>>;
+type Keep = Partial<Record<'subject' | 'description' | 'category_id' | 'level_id' | 'location' | 'requester_name' | 'requester_email' | 'requester_contact', string>>;
 
 export default async function ReportPage({ searchParams }: { searchParams: SearchParams }) {
   if (!(await setupDone())) redirect('/setup');
   const p = await readParams(searchParams);
-  const [id, { mode, session, reporter }, flash, reopen, opts, articles] = await Promise.all([
-    identity(), reportMode(), readFlash(), readReopen<{ modal: string; data: Keep; error: string | null }>(), formOptions(), kbList('', 0, 4),
+  const [id, { mode, session, reporter }, flash, reopen, opts, articles, mailOn] = await Promise.all([
+    identity(), reportMode(), readFlash(), readReopen<{ modal: string; data: Keep; error: string | null }>(), formOptions(), kbList('', 0, 4), mailReady(),
   ]);
   const keep: Keep = reopen?.modal === 'lapor' ? reopen.data ?? {} : {};
   const category = keep.category_id ?? (int(p.kategori) ? String(int(p.kategori)) : '');
@@ -54,7 +55,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
                 <form className="ip-pub-reporter mb-4" method="post" action="/auth/logout">
                   <input type="hidden" name="csrf" value={session.csrf} />
                   <span className="ip-pub-avatar" aria-hidden="true">{reporter.name.slice(0, 1).toUpperCase()}</span>
-                  <span><strong>{reporter.name}</strong><span className="ip-pub-muted d-block small">{reporter.email}</span></span>
+                  <span><strong>{reporter.name}</strong><span className="ip-pub-muted d-block small">{reporter.email}{mailOn ? ' · nomor tiket dikirim ke email ini' : ''}</span></span>
                   <button className="btn btn-link btn-sm ms-auto p-0" type="submit">Bukan Anda? Keluar</button>
                 </form>
               ) : null}
@@ -71,14 +72,18 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
                   <fieldset className="ip-pub-fieldset">
                     <legend>Pelapor</legend>
                     <div className="row g-3">
-                      <div className="col-sm-6">
+                      <div className="col-12">
                         <label className="form-label" htmlFor="requester_name">Nama pelapor <span className="text-danger" aria-hidden="true">*</span></label>
                         <input className="form-control" id="requester_name" name="requester_name" maxLength={TICKET_LIMITS.name} required autoComplete="name" defaultValue={keep.requester_name ?? ''} />
                       </div>
-                      <div className="col-sm-6">
-                        <label className="form-label" htmlFor="requester_contact">Email atau no. HP <span className="ip-pub-muted">(opsional)</span></label>
-                        <input className="form-control" id="requester_contact" name="requester_contact" maxLength={TICKET_LIMITS.contact} autoComplete="email" defaultValue={keep.requester_contact ?? ''} />
-                        <div className="form-text">Supaya Tim IT bisa menghubungi Anda.</div>
+                      <div className="col-sm-7">
+                        <label className="form-label" htmlFor="requester_email">Email <span className="ip-pub-muted">(opsional)</span></label>
+                        <input className="form-control" id="requester_email" name="requester_email" type="email" maxLength={TICKET_LIMITS.email} autoComplete="email" inputMode="email" defaultValue={keep.requester_email ?? ''} aria-describedby="email-help" />
+                        <div className="form-text" id="email-help">{mailOn ? 'Nomor tiket dan tautan status dikirim ke email ini.' : 'Supaya Tim IT bisa menghubungi Anda.'}</div>
+                      </div>
+                      <div className="col-sm-5">
+                        <label className="form-label" htmlFor="requester_contact">No. HP / WA <span className="ip-pub-muted">(opsional)</span></label>
+                        <input className="form-control" id="requester_contact" name="requester_contact" type="tel" maxLength={TICKET_LIMITS.contact} autoComplete="tel" inputMode="tel" defaultValue={keep.requester_contact ?? ''} />
                       </div>
                     </div>
                   </fieldset>
@@ -124,7 +129,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
 
                 <div className="ip-pub-submit">
                   <button className="btn btn-primary btn-lg" type="submit"><i className="ri-send-plane-line me-2" aria-hidden="true" />Kirim tiket</button>
-                  <span className="ip-pub-muted small">Setelah terkirim, Anda mendapat nomor tiket dan tautan untuk memantau statusnya.</span>
+                  <span className="ip-pub-muted small">Setelah terkirim, Anda mendapat nomor tiket dan tautan untuk memantau statusnya{mailOn ? ', juga lewat email' : ''}.</span>
                 </div>
               </form>
               </>

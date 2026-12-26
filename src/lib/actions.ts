@@ -9,6 +9,7 @@ import { InventoryError, clean, int, own, str, validEmail } from './util';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 import { errorText, logClear, logEvent, logMarkSeen } from './log';
+import { mailConfig, mailIncomplete, mailSave, sendMail, testMail } from './mail';
 import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl'
 
 export interface ActionCtx {
@@ -119,6 +120,38 @@ const handlers: Record<string, Handler> = {
     await settingSet('google_domains', domains.join(','));
     await setFlash('Pengaturan login Google disimpan.');
     return '/admin/google';
+  },
+
+  // Pengaturan > Email: simpan SMTP / SMTP2GO API, atau kirim email uji.
+  '/admin/email': async (c) => {
+    requirePin(c);
+    const back = '/admin/email';
+    try {
+      if (str(c.form.action) === 'test') {
+        const to = str(c.form.test_to).trim().toLowerCase();
+        if (!validEmail(to)) throw new InventoryError('Isi alamat email tujuan uji yang valid.');
+        const cfg = await mailConfig();
+        const missing = mailIncomplete(cfg);
+        if (missing) throw new InventoryError(missing + ' Simpan pengaturan dulu.');
+        try {
+          await sendMail(await testMail(to), cfg);
+        } catch (e) {
+          await logEvent('error', 'email', 'Email uji ke ' + to + ' gagal', e instanceof Error ? e.message : String(e));
+          throw e;
+        }
+        await logEvent('info', 'email', 'Email uji terkirim ke ' + to);
+        await setFlash('Email uji terkirim ke ' + to + '. Cek kotak masuk (dan folder Spam).' + (cfg.enabled ? '' : ' Pengiriman nomor tiket belum aktif: centang "Aktifkan email" lalu Simpan.'));
+        return back + '#test';
+      }
+      await mailSave(c.form);
+      const cfg = await mailConfig();
+      await logEvent('info', 'email', 'Pengaturan email diubah (' + (cfg.enabled ? 'aktif' : 'nonaktif') + ', ' + cfg.provider + ')');
+      await setFlash(cfg.enabled ? 'Pengaturan email disimpan dan aktif. Kirim email uji untuk memastikan.' : 'Pengaturan email disimpan (belum aktif).');
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setFlash(e.message, 'danger');
+    }
+    return back;
   },
 
   '/admin/pin': async (c) => {

@@ -2,6 +2,29 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.3.0 — 2026-12-26
+
+**Email nomor tiket ke pelapor**, diatur di menu baru **Pengaturan > Email** (khusus superadmin).
+
+- Setelah tiket dikirim dari `/lapor`, sistem mengirim email berisi nomor tiket, judul, kategori, dan tombol
+  "Lihat status tiket" (tautan `/tiket/...`). Tujuannya:
+  - email akun Google pelapor bila login;
+  - kolom **Email** di formulir bila Login Google belum diatur. Kolom Email dan **No. HP / WA** sekarang terpisah.
+- Email dikirim di latar belakang setelah halaman tiket tampil, jadi pelapor tidak menunggu server email. Hasilnya
+  (berhasil/gagal beserta penyebab) tercatat di Log sumber **Email**, dan kolom `mail_sent_at` tiket diisi bila
+  berhasil.
+- **Penyedia siap pakai** (memilih salah satu mengisi host/port/keamanan, dengan petunjuk singkat):
+  - SMTP2GO (SMTP), dan **SMTP2GO (API HTTPS)** untuk VPS yang memblokir port SMTP;
+  - Gmail / Google Workspace, Microsoft 365 / Outlook, Brevo, Mailgun, SendGrid, Amazon SES, Zoho Mail;
+  - SMTP lain.
+- Pengaturan: keamanan STARTTLS / SSL / tanpa enkripsi, username, password atau API Key, email dan nama pengirim,
+  Reply-To, dan sakelar aktif. Password dan API Key tidak pernah ditampilkan lagi; kosongkan bila tidak diganti.
+- **Kirim email uji**, dan daftar 5 pengiriman terakhir. Galat diterjemahkan ke penyebab yang jelas, misalnya login
+  ditolak (App Password), port diblokir, atau port tidak cocok dengan SSL/STARTTLS.
+- Subjek email dibuat satu baris (mencegah header injection) dan isi HTML di-escape.
+- **Database:** migrasi `004_ticket_email` (`tickets.requester_email`, `tickets.mail_sent_at`).
+- Dependensi baru: `nodemailer`.
+
 ## 0.2.0 — 2026-12-26
 
 **Halaman publik**: pelapor bisa membuat tiket dan membaca Basis Pengetahuan tanpa membuka panel.
