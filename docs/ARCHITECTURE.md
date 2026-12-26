@@ -207,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.9.0 | Tim IT (`team.ts`, `users.available`, penugasan otomatis per kategori), Laporan (`reports.ts`, ekspor CSV `/reports/export`), kelola Basis Pengetahuan (`kb-admin.ts`) |
 | v0.8.0 | Buat Tiket staf (`/admin/new-ticket`, `tickets.channel`, `createTicket` menerima status/prioritas/petugas); email job dipindah ke `notify.ts` |
 | v0.7.0 | Pengaturan > Kategori (`/admin/categories`, PIN): ikon dari `CATEGORY_ICONS`, nonaktif = disembunyikan dari formulir publik (`formOptions` memfilter `active`), minimal satu aktif |
 | v0.6.0 | Menu Master Data dihapus; Pengaturan > Jenjang (`/admin/levels`, PIN) |

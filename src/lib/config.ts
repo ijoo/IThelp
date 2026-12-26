@@ -47,9 +47,6 @@ export interface MenuItem {
  */
 export const PLACEHOLDERS: Record<string, { title: string; icon: string; plan: string[] }> = {
   'my-tickets': { title: 'Tiket Saya', icon: 'ri-file-list-2-line', plan: ['Daftar tiket yang Anda buat beserta statusnya.', 'Balas pertanyaan Tim IT, konfirmasi selesai, dan beri penilaian layanan.'] },
-  team: { title: 'Petugas & Penugasan', icon: 'ri-team-line', plan: ['Daftar petugas Tim IT dan beban tiket aktif masing-masing.', 'Aturan penugasan per kategori, dan status tersedia/cuti.'] },
-  reports: { title: 'Laporan', icon: 'ri-bar-chart-box-line', plan: ['Jumlah tiket per periode, kategori, jenjang, dan petugas.', 'Rata-rata waktu respon dan penyelesaian, kepatuhan SLA, penilaian layanan.', 'Ekspor CSV.'] },
-  kb: { title: 'Basis Pengetahuan', icon: 'ri-book-open-line', plan: ['Kelola artikel solusi dan FAQ (mis. cara sambung Wi-Fi, reset password, printer): tulis, ubah, terbitkan, sembunyikan.', 'Artikel yang terbit tampil di halaman publik /kb.'] },
 };
 
 /** Menu Tim IT dan superadmin. Pengaturan hanya tampil untuk superadmin (PIN_ONLY_PAGES). */

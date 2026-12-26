@@ -20,6 +20,7 @@ export const LOG_SOURCES: Record<string, string> = {
   restore: 'Restore',
   ticket: 'Tiket',
   email: 'Email',
+  kb: 'Basis Pengetahuan',
   update: 'Update',
   ssl: 'SSL',
   system: 'Server',

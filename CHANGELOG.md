@@ -2,6 +2,37 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.9.0 — 2026-12-26
+
+Menu **Tim IT**, **Laporan**, dan **Basis Pengetahuan** sudah berisi.
+
+**Tim IT**
+- Ringkasan: petugas aktif, tiket aktif, belum ditugaskan (dan yang lewat target), selesai 7 hari.
+- Beban kerja per petugas: tiket aktif (baru/diproses/menunggu), lewat target, selesai 7 dan 30 hari, rata-rata
+  waktu selesai, kategori yang dipegang. Nama dan angka menuju daftar tiket petugas itu.
+- Status **Tersedia/Cuti** per petugas.
+- **Penugasan otomatis per kategori:** tiket baru dari formulir publik langsung ditugaskan ke petugas kategori itu
+  (status tetap Baru, riwayat "Penugasan otomatis"). Petugas yang cuti atau nonaktif dilewati.
+
+**Laporan**
+- Periode siap pakai (7/30/90 hari, bulan ini, bulan lalu, tahun ini) atau tanggal sendiri.
+- Angka utama: tiket masuk, selesai, rata-rata tanggapan pertama, rata-rata penyelesaian, persentase selesai tepat
+  target (SLA).
+- Grafik tiket masuk per hari (per minggu/bulan untuk periode panjang), dengan keterangan saat kursor diarahkan dan
+  versi tabel.
+- Rincian per kategori, petugas, jenjang, prioritas (termasuk ketepatan target), dan asal tiket.
+- **Unduh CSV** semua tiket periode itu (aman untuk Excel).
+
+**Basis Pengetahuan**
+- Daftar artikel dengan tab Semua/Terbit/Draf, pencarian, dan filter kategori.
+- Tulis/ubah artikel (judul, kategori, isi teks), terbitkan atau sembunyikan, hapus. Artikel minimal 20 karakter
+  sebelum terbit. Bila simpan ditolak, isi artikel tidak hilang.
+- Artikel terbit tampil di halaman publik `/kb`. Perubahan tercatat di Log (sumber Basis Pengetahuan).
+
+**Lainnya**
+- **Database:** migrasi `007_team` (`users.available`).
+- README: paragraf email yang salah tempat dirapikan.
+
 ## 0.8.0 — 2026-12-26
 
 **Tiket > Buat Tiket**: Tim IT mencatat tiket atas nama pelapor.

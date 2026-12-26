@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     const t = await createTicket({
       subject, description, category_id: categoryId, level_id: levelId, location,
       requester_id: reporter?.id ?? null, requester_name: reporter ? reporter.name : name, requester_contact: contact, requester_email: email,
-      source: reporter ? 'google' : 'web', created_by: reporter ? reporter.email : name + ' (formulir publik)',
+      source: reporter ? 'google' : 'web', created_by: reporter ? reporter.email : name + ' (formulir publik)', auto_assign: true,
     });
     await rateHit(rateKey, RATE_WINDOW);
     await logEvent('info', 'ticket', 'Tiket baru ' + t.code + ' dari ' + (reporter ? reporter.email : name + ' (tanpa login)') + ': ' + subject, '',

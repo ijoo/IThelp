@@ -216,3 +216,45 @@ html[data-bs-theme="dark"] .ip-cat-icon { color: var(--ipd-accent); }
 .ip-icon-pick .btn:hover { background: var(--bs-tertiary-bg); }
 .ip-icon-pick .btn-check:checked + .btn { background: var(--ip-primary); border-color: var(--ip-primary); color: #fff; }
 .ip-icon-pick .btn-check:focus-visible + .btn { outline: 2px solid var(--ip-primary); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- Tim IT */
+.ip-team-stat { color: inherit; transition: border-color .15s; }
+a.ip-team-stat:hover { border-color: var(--ip-primary-border); }
+.ip-team-num { color: var(--ip-navy); font-variant-numeric: tabular-nums; }
+.ip-team-bar { flex: 1 1 auto; min-width: 5rem; height: .5rem; border-radius: 99px; background: var(--bs-secondary-bg); overflow: hidden; }
+.ip-team-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ip-primary); }
+html[data-bs-theme="dark"] .ip-team-bar > span { background: var(--ipd-accent); }
+.ip-team-table td { vertical-align: middle; }
+.ip-kb-body { line-height: 1.6; min-height: 22rem; }
+
+/* ---------------------------------------------------------------- Laporan */
+.ip-rep-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.ip-rep-chart { display: grid; grid-template-columns: 2.5rem 1fr; height: 15rem; }
+.ip-rep-axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.5rem; font-size: .75rem; color: var(--bs-secondary-color); text-align: right; padding-right: .5rem; line-height: 1; }
+.ip-rep-cols { display: grid; gap: 2px; align-items: end; border-bottom: 1px solid var(--bs-border-color); padding-bottom: 0; position: relative;
+  background: linear-gradient(var(--bs-border-color-translucent) 1px, transparent 1px) 0 0 / 100% calc((100% - 1.5rem) / 2) no-repeat,
+              linear-gradient(var(--bs-border-color-translucent) 1px, transparent 1px) 0 calc((100% - 1.5rem) / 2) / 100% 1px no-repeat; }
+.ip-rep-col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 1.5rem; outline: none; cursor: default; }
+.ip-rep-colbar { display: block; min-height: 0; background: var(--ip-primary); border-radius: 4px 4px 0 0; max-width: 2.5rem; width: 100%; margin: 0 auto; }
+.ip-rep-col:hover .ip-rep-colbar, .ip-rep-col:focus-visible .ip-rep-colbar { background: var(--ip-navy); }
+.ip-rep-col:hover, .ip-rep-col:focus-visible { background: var(--bs-secondary-bg); border-radius: 4px; }
+.ip-rep-x { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: .7rem; color: var(--bs-secondary-color); white-space: nowrap; line-height: 1.5rem; }
+.ip-rep-col[data-tip]:hover::after, .ip-rep-col[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% - 1rem); left: 50%; transform: translateX(-50%); z-index: 5;
+  background: var(--ip-navy); color: #fff; font-size: .75rem; padding: .3rem .5rem; border-radius: .375rem; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(16, 34, 69, .2); }
+.ip-rep-col:first-child[data-tip]:hover::after, .ip-rep-col:first-child[data-tip]:focus-visible::after { left: 0; transform: none; }
+.ip-rep-col:last-child[data-tip]:hover::after, .ip-rep-col:last-child[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
+.ip-rep-bar { display: block; height: .25rem; margin-top: .25rem; border-radius: 99px; background: var(--bs-secondary-bg); overflow: hidden; max-width: 14rem; }
+.ip-rep-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ip-primary); }
+.ip-rep-bar-lg { height: .5rem; margin: 0; max-width: none; }
+.ip-dash-bars.ip-rep-src li { grid-template-columns: minmax(10rem, 20rem) 1fr 6.5rem; }
+.ip-dash-bars.ip-rep-src .ip-dash-bar-label { white-space: normal; }
+.ip-rep-table td { padding-top: .45rem; padding-bottom: .45rem; }
+html[data-bs-theme="dark"] .ip-rep-colbar, html[data-bs-theme="dark"] .ip-rep-bar > span { background: var(--ipd-accent); }
+html[data-bs-theme="dark"] .ip-rep-col:hover .ip-rep-colbar { background: #fff; }
+html[data-bs-theme="dark"] .ip-rep-col[data-tip]:hover::after { background: #fff; color: #102245; }
+@media (max-width: 575.98px) {
+  .ip-rep-chart { height: 12rem; }
+  .ip-dash-bars.ip-rep-src li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ip-rep-src .ip-rep-bar-lg { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -3,7 +3,8 @@
 import { rmSync } from 'node:fs';
 import { CATEGORY_ICONS, ROLES, TICKET_CHANNELS } from './config';
 import { TICKET_LIMITS, cleanMultiline, createTicket } from './helpdesk';
-import { exec, one, value, type Row } from './db';
+import { kbSave } from './kb-admin';
+import { column, exec, one, value, type Row } from './db';
 import { PIN_DENIED, createSession, setFlash, setReopen, pinMatches, pinSet, pinValidFormat, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
 import { InventoryError, clean, int, own, str, validEmail } from './util';
@@ -225,6 +226,69 @@ const handlers: Record<string, Handler> = {
     await settingSet('google_domains', domains.join(','));
     await setFlash('Pengaturan login Google disimpan.');
     return '/admin/google';
+  },
+
+  // Basis Pengetahuan: simpan (baru/ubah), terbitkan/sembunyikan, hapus artikel.
+  '/admin/kb': async (c) => {
+    const action = str(c.form.action);
+    const id = int(c.form.id);
+    if (action === 'toggle' || action === 'delete') {
+      const a = await one<{ title: string; published: boolean }>('SELECT title, published FROM kb_articles WHERE id = ?', [id]);
+      if (!a) throw new InventoryError('Artikel tidak ditemukan.');
+      if (action === 'delete') {
+        await exec('DELETE FROM kb_articles WHERE id = ?', [id]);
+        await logEvent('info', 'kb', 'Artikel "' + a.title + '" dihapus');
+        await setFlash('Artikel "' + a.title + '" dihapus.');
+        return '/admin/kb';
+      }
+      if (!a.published && ((await value<number>('SELECT length(body) FROM kb_articles WHERE id = ?', [id])) ?? 0) < 20) {
+        throw new InventoryError('Isi artikel "' + a.title + '" masih kosong/terlalu pendek. Lengkapi dulu sebelum diterbitkan.');
+      }
+      await exec('UPDATE kb_articles SET published = NOT published WHERE id = ?', [id]);
+      await logEvent('info', 'kb', 'Artikel "' + a.title + '" ' + (a.published ? 'disembunyikan' : 'diterbitkan'));
+      await setFlash(a.published ? 'Artikel "' + a.title + '" disembunyikan dari halaman publik (jadi draf).' : 'Artikel "' + a.title + '" diterbitkan di halaman publik.');
+      return str(c.form.back) === 'edit' ? '/admin/kb/' + id : '/admin/kb' + (c.query.toString() ? '?' + c.query.toString() : '');
+    }
+    const by = c.session.kind === 'pin' ? 'Tim IT' : ((await value<string>("SELECT COALESCE(NULLIF(name, ''), email::text) FROM users WHERE email = ?", [c.session.email])) ?? c.session.email ?? 'Tim IT');
+    try {
+      const r = await kbSave(c.form, by);
+      await logEvent('info', 'kb', 'Artikel "' + r.title + '" ' + (r.created ? 'dibuat' : 'diubah') + (r.published ? ' (terbit)' : ' (draf)'));
+      await setFlash('Artikel disimpan' + (r.published ? ' dan tampil di halaman publik.' : ' sebagai draf (belum tampil di halaman publik).'));
+      return '/admin/kb/' + r.id;
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setFlash(e.message, 'danger');
+      await setReopen({ modal: 'kb', data: { id: id || '', title: str(c.form.title).slice(0, 200), category_id: str(c.form.category_id), published: c.form.published ? '1' : '' }, error: e.message });
+      return id ? '/admin/kb/' + id : '/admin/kb/new';
+    }
+  },
+
+  // Tim IT: status tersedia/cuti petugas, dan petugas bawaan per kategori (penugasan otomatis tiket dari formulir publik).
+  '/admin/team': async (c) => {
+    const back = '/admin/team';
+    if (str(c.form.action) === 'available') {
+      const id = int(c.form.id);
+      const u = await one<{ name: string; available: boolean }>("SELECT COALESCE(NULLIF(name, ''), email::text) AS name, available FROM users WHERE id = ? AND role = 'agent'", [id]);
+      if (!u) throw new InventoryError('Petugas tidak ditemukan.');
+      await exec('UPDATE users SET available = NOT available WHERE id = ?', [id]);
+      await logEvent('info', 'server', u.name + (u.available ? ' ditandai cuti / tidak tersedia' : ' ditandai tersedia lagi'));
+      await setFlash(u.available ? u.name + ' ditandai cuti: tidak menerima penugasan otomatis.' : u.name + ' tersedia lagi untuk penugasan otomatis.');
+      return back;
+    }
+    if (str(c.form.action) === 'rules') {
+      const cats = await column<number>('SELECT id FROM categories WHERE active');
+      const agents = new Set(await column<number>("SELECT id FROM users WHERE role = 'agent' AND active"));
+      let changed = 0;
+      for (const cid of cats) {
+        const v = int(c.form['cat_' + cid]) || null;
+        if (v && !agents.has(v)) throw new InventoryError('Petugas penugasan otomatis harus Tim IT yang aktif.');
+        changed += await exec('UPDATE categories SET default_assignee_id = ? WHERE id = ? AND default_assignee_id IS DISTINCT FROM ?', [v, cid, v]);
+      }
+      if (changed) await logEvent('info', 'server', 'Penugasan otomatis per kategori diubah (' + changed + ' kategori)');
+      await setFlash(changed ? 'Penugasan otomatis disimpan (' + changed + ' kategori berubah).' : 'Tidak ada yang diubah.');
+      return back + '#aturan';
+    }
+    throw new InventoryError('Aksi tidak dikenal.');
   },
 
   // Tiket > Buat Tiket: Tim IT mencatat laporan atas nama pelapor (telepon, WhatsApp, datang langsung, ...).

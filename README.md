@@ -4,10 +4,9 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.8.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
-dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu Tiket (termasuk Buat Tiket atas nama pelapor) sudah jalan; menu Tim IT,
-Laporan, dan kelola Basis Pengetahuan masih menampilkan halaman *Segera hadir* berisi rencana isinya, dan
-dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
+**Status v0.9.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu Tiket (termasuk Buat Tiket atas nama pelapor), Tim IT,
+Laporan, dan Basis Pengetahuan sudah jalan. Yang masih *Segera hadir*: Tiket Saya untuk pelapor.
 
 **Halaman publik** (tanpa membuka panel):
 
@@ -33,7 +32,12 @@ Atur di **Pengaturan > Email** (login PIN):
 Setelah aktif, pelapor menerima email berisi nomor tiket dan tautan status setiap kali mengirim tiket. Tim IT juga
 menerima pemberitahuan tiket baru (semua Tim IT aktif + alamat tambahan, bisa dimatikan); balas email itu untuk
 menghubungi pelapor langsung. Saat Tim IT mengubah status tiket, pelapor juga menerima email berisi status baru dan
-pesan Tim IT.
+pesan Tim IT. Email pelapor dikirim ke akun Google pelapor, atau ke kolom Email di formulir bila Login Google
+belum diatur. Hasil setiap pengiriman ada
+di Pengaturan > Log (sumber Email).
+
+Bila koneksi ke server SMTP gagal, penyedia VPS mungkin memblokir port SMTP. Coba port 2525 (SMTP2GO), atau pilih
+**SMTP2GO (API HTTPS)**, yang memakai port 443. Password dan API Key disimpan di database, jadi ikut di file backup.
 
 ## Menangani tiket (Tim IT)
 
@@ -46,12 +50,19 @@ filter. Buka tiket untuk melihat riwayat, lalu di bagian **Tindak lanjut**:
 Prioritas menentukan target selesai (SLA); tiket yang lewat target ditandai merah.
 
 Laporan lewat telepon, WhatsApp, atau datang langsung dicatat di **Tiket > Buat Tiket**: isi pelapor, saluran,
-masalah, lalu langsung tentukan status awal, prioritas, dan petugas. Tujuannya
-email akun Google pelapor, atau kolom Email di formulir bila Login Google belum diatur. Hasil setiap pengiriman ada
-di Pengaturan > Log (sumber Email).
+masalah, lalu langsung tentukan status awal, prioritas, dan petugas.
 
-Bila koneksi ke server SMTP gagal, penyedia VPS mungkin memblokir port SMTP. Coba port 2525 (SMTP2GO), atau pilih
-**SMTP2GO (API HTTPS)**, yang memakai port 443. Password dan API Key disimpan di database, jadi ikut di file backup.
+## Tim IT, Laporan, dan Basis Pengetahuan
+
+- **Tim IT:** beban kerja tiap petugas (tiket aktif, lewat target, selesai 7/30 hari, rata-rata waktu selesai) dan
+  tombol **Tersedia/Cuti**. Di bagian **Penugasan otomatis per kategori**, pilih petugas untuk tiap kategori: tiket
+  baru dari formulir publik langsung ditugaskan kepadanya. Petugas yang cuti atau nonaktif dilewati.
+- **Laporan:** pilih periode (7/30/90 hari, bulan ini, bulan lalu, tahun ini, atau tanggal sendiri). Isinya tiket
+  masuk/selesai, rata-rata waktu tanggapan dan penyelesaian, persentase selesai tepat target, grafik tiket masuk,
+  rincian per kategori/petugas/jenjang/prioritas, dan asal tiket. **Unduh CSV** berisi semua tiket periode itu
+  (bisa dibuka di Excel).
+- **Basis Pengetahuan:** tulis dan ubah artikel solusi/FAQ. Artikel **Terbit** tampil di halaman publik `/kb`;
+  **Draf** hanya terlihat Tim IT.
 
 **Menu:**
 - **Dashboard**: tiket per status, antrean tanpa petugas, tiket aktif per kategori dan prioritas, beban Tim IT,

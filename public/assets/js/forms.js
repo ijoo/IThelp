@@ -117,3 +117,43 @@
   form.querySelectorAll('input[name=status]').forEach(function (r) { r.addEventListener('change', sync); });
   sync();
 })();
+
+// Editor artikel Basis Pengetahuan: penghitung karakter, isi minimal sebelum terbit, dan pemulihan isi dari
+// sessionStorage bila simpan ditolak server (isi panjang tidak muat di cookie pengisi ulang form).
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-kb-editor]');
+  if (!form) { return; }
+  var key = form.dataset.kbEditor;
+  var body = form.elements.body;
+  var count = form.querySelector('[data-kb-count]');
+  var max = body.maxLength;
+  try {
+    var saved = sessionStorage.getItem(key);
+    if (form.dataset.kbRestore && saved !== null) { body.value = saved; }
+    sessionStorage.removeItem(key);
+  } catch (e) { /* sessionStorage tidak tersedia */ }
+  function update() {
+    if (count) { count.textContent = body.value.length.toLocaleString('id-ID') + ' / ' + max.toLocaleString('id-ID'); }
+    var short = form.elements.published.checked && body.value.trim().length < 20;
+    body.setCustomValidity(short ? 'Isi artikel minimal 20 karakter sebelum diterbitkan.' : '');
+  }
+  body.addEventListener('input', update);
+  form.elements.published.addEventListener('change', update);
+  form.addEventListener('submit', function () {
+    try { sessionStorage.setItem(key, body.value); } catch (e) { /* abaikan */ }
+  });
+  update();
+})();
+
+// Laporan: pilih periode siap pakai langsung menampilkan; mengubah tanggal berarti periode khusus.
+(function () {
+  'use strict';
+  var sel = document.querySelector('[data-rep-preset]');
+  if (!sel) { return; }
+  var form = sel.form;
+  sel.addEventListener('change', function () { if (sel.value) { form.submit(); } });
+  ['from', 'to'].forEach(function (n) {
+    form.elements[n].addEventListener('change', function () { sel.value = ''; });
+  });
+})();

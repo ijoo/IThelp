@@ -76,6 +76,8 @@ export type TicketInput = {
   priority_id?: number | null;
   assignee_id?: number | null;
   channel?: string;
+  /** Tiket dari formulir publik: tugaskan ke petugas bawaan kategori (bila Tim IT aktif dan tersedia). */
+  auto_assign?: boolean;
 };
 
 /** Teks banyak baris: baris dirapikan, baris kosong berlebih dibuang, dipotong ke max karakter. */
@@ -98,6 +100,12 @@ export async function createTicket(t: TicketInput): Promise<{ id: number; code: 
     const code = await nextTicketCode();
     const token = randomBytes(18).toString('base64url');
     const locationId = t.location ? await value<number>('SELECT id FROM locations WHERE name = ? AND active', [t.location]) : null;
+    const auto = t.auto_assign && !t.assignee_id
+      ? await one<{ id: number; name: string }>(
+        `SELECT u.id, COALESCE(NULLIF(u.name, ''), u.email::text) AS name FROM categories c JOIN users u ON u.id = c.default_assignee_id
+         WHERE c.id = ? AND u.role = 'agent' AND u.active AND u.available`, [t.category_id])
+      : null;
+    if (auto) t = { ...t, assignee_id: auto.id };
     const row = await one<{ id: number }>(
       `INSERT INTO tickets (code, requester_id, requester_name, requester_contact, requester_email, category_id, level_id, location_id,
          location_text, subject, description, source, public_token, created_by, status, priority_id, assignee_id, channel,
@@ -108,6 +116,9 @@ export async function createTicket(t: TicketInput): Promise<{ id: number; code: 
         t.subject, t.description, t.source, token, t.created_by, t.status ?? 'new', t.priority_id ?? null, t.assignee_id ?? null, t.channel ?? '',
         t.status ?? 'new', t.status ?? 'new'],
     );
+    if (auto) {
+      await exec("INSERT INTO ticket_events (ticket_id, kind, old_value, new_value, actor) VALUES (?, 'assignee', '', ?, 'Penugasan otomatis')", [row!.id, auto.name]);
+    }
     return { id: row!.id, code, token };
   });
 }
