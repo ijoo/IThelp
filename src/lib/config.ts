@@ -51,7 +51,7 @@ export const PLACEHOLDERS: Record<string, { title: string; icon: string; plan: s
   'tickets-progress': { title: 'Tiket Diproses', icon: 'ri-loader-2-line', plan: ['Tiket yang sedang dikerjakan Tim IT, dengan sisa waktu target (SLA).'] },
   'tickets-waiting': { title: 'Menunggu Pelapor', icon: 'ri-chat-history-line', plan: ['Tiket yang menunggu jawaban atau konfirmasi dari pelapor.', 'Pengingat otomatis dan penutupan otomatis bila tidak dijawab.'] },
   'tickets-done': { title: 'Tiket Selesai', icon: 'ri-checkbox-circle-line', plan: ['Tiket yang sudah selesai dan ditutup, dengan penilaian pelapor.'] },
-  'new-ticket': { title: 'Buat Tiket', icon: 'ri-add-circle-line', plan: ['Form keluhan: judul, kategori, lokasi/ruangan, uraian masalah, lampiran foto.', 'Saran artikel Basis Pengetahuan yang mirip sebelum tiket dikirim.', 'Tim IT bisa membuat tiket atas nama pelapor (mis. laporan lewat telepon).'] },
+  'new-ticket': { title: 'Buat Tiket', icon: 'ri-add-circle-line', plan: ['Pelapor membuat tiket lewat halaman publik /lapor (sudah tersedia).', 'Menu ini untuk Tim IT: membuat tiket atas nama pelapor (mis. laporan lewat telepon atau WhatsApp), langsung dengan prioritas dan petugas.', 'Lampiran foto/tangkapan layar.'] },
   'my-tickets': { title: 'Tiket Saya', icon: 'ri-file-list-2-line', plan: ['Daftar tiket yang Anda buat beserta statusnya.', 'Balas pertanyaan Tim IT, konfirmasi selesai, dan beri penilaian layanan.'] },
   categories: { title: 'Kategori Masalah', icon: 'ri-price-tag-3-line', plan: ['Kelola kategori: Hardware, Software, Jaringan/Internet, Akun & Email, Printer, Lainnya.', 'Petugas bawaan per kategori untuk penugasan otomatis.'] },
   priorities: { title: 'Prioritas & SLA', icon: 'ri-timer-flash-line', plan: ['Kelola prioritas (Rendah, Sedang, Tinggi, Darurat) dengan target waktu respon dan penyelesaian.'] },
@@ -59,7 +59,7 @@ export const PLACEHOLDERS: Record<string, { title: string; icon: string; plan: s
   levels: { title: 'Jenjang', icon: 'ri-node-tree', plan: ['Jenjang pelapor (KG, EL, JH, SH, Staff, Leader) untuk laporan per unit.'] },
   team: { title: 'Petugas & Penugasan', icon: 'ri-team-line', plan: ['Daftar petugas Tim IT dan beban tiket aktif masing-masing.', 'Aturan penugasan per kategori, dan status tersedia/cuti.'] },
   reports: { title: 'Laporan', icon: 'ri-bar-chart-box-line', plan: ['Jumlah tiket per periode, kategori, jenjang, dan petugas.', 'Rata-rata waktu respon dan penyelesaian, kepatuhan SLA, penilaian layanan.', 'Ekspor CSV.'] },
-  kb: { title: 'Basis Pengetahuan', icon: 'ri-book-open-line', plan: ['Artikel solusi dan FAQ (mis. cara sambung Wi-Fi, reset password, printer).', 'Tim IT menulis dan menerbitkan; pelapor membaca dan mencari.'] },
+  kb: { title: 'Basis Pengetahuan', icon: 'ri-book-open-line', plan: ['Kelola artikel solusi dan FAQ (mis. cara sambung Wi-Fi, reset password, printer): tulis, ubah, terbitkan, sembunyikan.', 'Artikel yang terbit tampil di halaman publik /kb.'] },
 };
 
 /** Menu Tim IT dan superadmin. Pengaturan hanya tampil untuk superadmin (PIN_ONLY_PAGES). */
@@ -95,9 +95,9 @@ export const STAFF_MENU: MenuItem[] = [
 /** Menu Pelapor. */
 export const REQUESTER_MENU: MenuItem[] = [
   { label: 'Beranda', url: '/admin', icon: 'ri-home-4-line' },
-  { label: 'Buat Tiket', url: '/admin/new-ticket', icon: 'ri-add-circle-line' },
+  { label: 'Buat Tiket', url: '/lapor', icon: 'ri-add-circle-line' }, // formulir publik
   { label: 'Tiket Saya', url: '/admin/my-tickets', icon: 'ri-file-list-2-line' },
-  { label: 'Basis Pengetahuan', url: '/admin/kb', icon: 'ri-book-open-line' },
+  { label: 'Basis Pengetahuan', url: '/kb', icon: 'ri-book-open-line' }, // halaman publik
 ];
 
 /** Halaman yang boleh dibuka pelapor. */

@@ -33,3 +33,27 @@
     fillForm(document.querySelector(reopen.dataset.reopen), JSON.parse(reopen.dataset.reopenData || '{}'), reopen.dataset.reopenError);
   }
 })();
+
+// Tombol [data-copy-url]: salin alamat halaman ini (mis. tautan status tiket).
+(function () {
+  'use strict';
+  document.querySelectorAll('[data-copy-url]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var label = btn.querySelector('span');
+      var done = function (ok) {
+        if (label) { label.textContent = ok ? 'Tersalin' : 'Salin manual dari kolom alamat'; }
+        setTimeout(function () { if (label) { label.textContent = 'Salin tautan'; } }, 2500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(location.href).then(function () { done(true); }, function () { done(false); });
+      } else {
+        var t = document.createElement('textarea');
+        t.value = location.href; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(t); done(ok);
+      }
+    });
+  });
+})();

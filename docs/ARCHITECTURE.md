@@ -111,6 +111,24 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 - Gaya di `public/assets/css/dashboard.css` (kelas `.ip-dash-*`); warna status memakai token `--seg-*` yang juga
   di-override di `theme-dark.css`.
 
+**Halaman publik** (`src/app/(plain)`, `src/components/public.tsx`, `src/lib/public.ts`, CSS `public.css`)
+- `/` tidak lagi redirect ke `/admin`: halaman depan dengan Buat Tiket, pencarian KB, kategori, dan artikel terbaru.
+  Semua halaman publik redirect ke `/setup` bila setup belum selesai.
+- `/lapor` (formulir) → `POST /lapor/kirim` (route handler). Urutan cek: setup, `sameOrigin` + `formTokenOk`
+  (token `sign('lapor.<epoch>')`, berlaku 4 jam), honeypot `website`, mode (`reportMode()`), CSRF sesi bila login,
+  `rateAllowed('lapor:<ip|email>')`, validasi, `createTicket()`, `rateHit()`, `logEvent('ticket')`, redirect 303 ke
+  `/tiket/<token>`. Gagal validasi: flash + `setReopen({ modal: 'lapor', data, error })`, formulir diisi ulang.
+- Mode Google (`googleReady()`): tanpa sesi ber-email, `/lapor` menampilkan kartu "Masuk dengan Google" ke
+  `/auth/login?next=/lapor`. `next` disimpan di cookie state OAuth bertanda tangan dan disaring `safeNext()`; callback
+  mengarahkan ke sana setelah membuat sesi. Superadmin PIN tidak punya email, jadi juga diminta masuk Google.
+- Mode nama: `requester_id` NULL, `requester_name` + `requester_contact` dari formulir, `source = 'web'`.
+- Nomor tiket `HD-YYMM-NNNN` dihitung dari `max(code)` bulan berjalan di dalam `tx()` (advisory lock), jadi tidak
+  bentrok saat kiriman bersamaan.
+- `/tiket/<public_token>`: status, ringkasan, dan uraian; tanpa catatan internal. `referrer: no-referrer` supaya token
+  tidak bocor lewat header Referer.
+- `/kb`, `/kb/<id>`: hanya `kb_articles.published`; isi artikel dirender sebagai teks (`white-space: pre-line`), bukan
+  HTML.
+
 **Pengguna & Peran** (`admin/users/page.tsx`, handler `'/admin/users'`)
 - Tambah/ubah email (harus domain sekolah bila domain diatur), peran Tim IT/Pelapor, dan `toggle` aktif.
 
@@ -150,7 +168,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 ## 6. Pengujian yang sudah terbukti efektif
 
-- `npx vitest run`: unit test (menu per peran, ikon Remix, tema, util).
+- `npx vitest run`: unit test (menu per peran, `safeNext`/token formulir/`cleanMultiline`, ikon Remix, tema, util).
 - **Server dev** (port 3200, DB `ithelp_dev`) + playwright headless:
   - `/setup` dengan token, lalu menyisir semua tautan menu sambil menangkap `pageerror` dan HTTP 5xx;
   - sesi palsu Tim IT/Pelapor (lihat CLAUDE.md) untuk menguji menu, pengalihan `/denied`, dan POST yang ditolak;
@@ -161,4 +179,5 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.2.0 | Halaman publik: tiket wajib login Google bila sudah diatur, nama pelapor bila belum; tautan status rahasia; KB publik |
 | v0.1.0 | Kerangka dari ITinv v2.17.1. Peran Superadmin (PIN) / Tim IT / Pelapor; pelapor dibuat otomatis dari domain sekolah. Port internal 3001 supaya bisa berdampingan dengan ITinv. Inventaris, Trash, impor CSV, dan halaman cetak tidak dibawa |

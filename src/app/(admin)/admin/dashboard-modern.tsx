@@ -253,7 +253,7 @@ export function RequesterDashboard({ name, counts, recent }: { name: string; cou
           <h2 className="ip-dash-hero-title">Halo, {name}</h2>
           <p className="ip-dash-muted mb-0">Ada kendala perangkat, aplikasi, jaringan, atau akun? Sampaikan ke Tim IT, kami tindak lanjuti.</p>
         </div>
-        <a className="btn btn-primary btn-lg" href="/admin/new-ticket"><i className="ri-add-circle-line me-1" />Buat Tiket</a>
+        <a className="btn btn-primary btn-lg" href="/lapor"><i className="ri-add-circle-line me-1" />Buat Tiket</a>
       </section>
       <Tiles counts={counts} base="/admin/" items={[
         ['new', 'Menunggu ditanggapi', 'ri-inbox-line', 'my-tickets', 'assigned'],
@@ -268,7 +268,7 @@ export function RequesterDashboard({ name, counts, recent }: { name: string; cou
         </header>
         <TicketList rows={recent} staff={false} empty={<><i className="ri-chat-smile-2-line" aria-hidden="true" /><strong>Belum ada tiket.</strong><span>Tiket yang Anda buat akan tampil di sini beserta statusnya.</span></>} />
       </section>
-      <a className="ip-dash-card ip-dash-kb" href="/admin/kb">
+      <a className="ip-dash-card ip-dash-kb" href="/kb">
         <i className="ri-book-open-line" aria-hidden="true" />
         <span><strong>Cari solusi dulu?</strong><span className="ip-dash-muted d-block">Basis Pengetahuan berisi panduan masalah yang sering terjadi.</span></span>
         <i className="ri-arrow-right-line ms-auto" aria-hidden="true" />

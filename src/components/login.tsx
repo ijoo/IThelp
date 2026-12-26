@@ -58,6 +58,7 @@ export function ModernLogin({ id, google, pinSet, flash, pinError }: {
               </details>
             </>
           ) : pinForm}
+          <a className="ip-signin-home" href="/"><i className="ri-arrow-left-line" aria-hidden="true" />Halaman depan: buat tiket &amp; basis pengetahuan</a>
         </div>
       </section>
     </main>

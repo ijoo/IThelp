@@ -1,5 +1,7 @@
-// Data helpdesk untuk Dashboard. Fungsi tiket lain (buat, tugaskan, tanggapi, tutup) ditambahkan saat menu Tiket dikerjakan.
-import { all, one } from './db';
+// Data helpdesk: Dashboard, tiket dari halaman publik, dan basis pengetahuan publik. Fungsi tiket lain (tugaskan,
+// tanggapi, tutup) ditambahkan saat menu Tiket dikerjakan.
+import { randomBytes } from 'node:crypto';
+import { all, exec, one, tx, value } from './db';
 import { OPEN_STATUS } from './config';
 
 export type StatusCounts = { new: number; in_progress: number; waiting: number; resolved: number; closed: number; resolved_today: number; total: number };
@@ -51,4 +53,126 @@ export async function requesterDashboard(email: string) {
     all<TicketBrief>(`${BRIEF} WHERE t.requester_id = (SELECT id FROM users WHERE email = ?) ORDER BY t.created_at DESC LIMIT 5`, [email]),
   ]);
   return { counts: counts!, recent };
+}
+
+// ---------------------------------------------------------------- tiket dari halaman publik (/lapor)
+
+export const TICKET_LIMITS = { subject: 120, description: 4000, name: 80, contact: 80, location: 80 };
+
+export type TicketInput = {
+  subject: string;
+  description: string;
+  category_id: number;
+  level_id: number | null;
+  location: string;
+  requester_id: number | null;
+  requester_name: string;
+  requester_contact: string;
+  source: 'web' | 'google' | 'staff';
+  created_by: string;
+};
+
+/** Teks banyak baris: baris dirapikan, baris kosong berlebih dibuang, dipotong ke max karakter. */
+export function cleanMultiline(v: unknown, max: number): string {
+  const s = String(v ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trimEnd()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+  return Array.from(s).slice(0, max).join('');
+}
+
+/** Nomor tiket berikutnya untuk bulan ini: HD-YYMM-NNNN. Harus di dalam tx() (advisory lock). */
+async function nextTicketCode(): Promise<string> {
+  const prefix = 'HD-' + (await value<string>("SELECT to_char(localtimestamp, 'YYMM')")) + '-';
+  const last = await value<string>("SELECT max(code::text) FROM tickets WHERE code::text LIKE ? || '%'", [prefix]);
+  const n = last ? parseInt(last.slice(prefix.length), 10) + 1 : 1;
+  return prefix + String(n).padStart(4, '0');
+}
+
+export async function createTicket(t: TicketInput): Promise<{ id: number; code: string; token: string }> {
+  return tx(async () => {
+    const code = await nextTicketCode();
+    const token = randomBytes(18).toString('base64url');
+    const locationId = t.location ? await value<number>('SELECT id FROM locations WHERE name = ? AND active', [t.location]) : null;
+    const row = await one<{ id: number }>(
+      `INSERT INTO tickets (code, requester_id, requester_name, requester_contact, category_id, level_id, location_id, location_text,
+         subject, description, source, public_token, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      [code, t.requester_id, t.requester_name, t.requester_contact, t.category_id, t.level_id, locationId, t.location,
+        t.subject, t.description, t.source, token, t.created_by],
+    );
+    return { id: row!.id, code, token };
+  });
+}
+
+/**
+ * Pembatas sederhana per kunci (mis. 'lapor:IP'): rateAllowed() mengecek apakah masih di bawah max dalam windowSec,
+ * rateHit() menambah hitungan. Hanya kiriman yang berhasil yang dihitung, jadi salah isi formulir tidak menghabiskan jatah.
+ */
+export async function rateAllowed(key: string, max: number, windowSec: number): Promise<boolean> {
+  const t = Math.floor(Date.now() / 1000);
+  const row = await one<{ hits: number; window_start: number }>('SELECT hits, window_start FROM rate_limits WHERE key = ?', [key]);
+  return !row || Number(row.window_start) + windowSec <= t || Number(row.hits) < max;
+}
+
+export async function rateHit(key: string, windowSec: number): Promise<void> {
+  const t = Math.floor(Date.now() / 1000);
+  await exec(
+    `INSERT INTO rate_limits (key, hits, window_start) VALUES (?, 1, ?)
+     ON CONFLICT (key) DO UPDATE SET
+       hits = CASE WHEN rate_limits.window_start + ? <= ? THEN 1 ELSE rate_limits.hits + 1 END,
+       window_start = CASE WHEN rate_limits.window_start + ? <= ? THEN ? ELSE rate_limits.window_start END`,
+    [key, t, windowSec, t, windowSec, t, t],
+  );
+  if (Math.random() < 0.02) await exec('DELETE FROM rate_limits WHERE window_start < ?', [t - 86400]);
+}
+
+export type PublicTicket = {
+  code: string; subject: string; description: string; status: string; created_at: string; updated_at: string;
+  resolved_at: string | null; requester: string; category: string | null; location: string; assignee: string | null;
+};
+
+/** Tiket untuk halaman status /tiket/<token> (tautan rahasia; tanpa catatan internal). */
+export async function ticketByToken(token: string): Promise<PublicTicket | null> {
+  if (!/^[\w-]{20,40}$/.test(token)) return null;
+  return one<PublicTicket>(
+    `SELECT t.code::text AS code, t.subject, t.description, t.status,
+       to_char(t.created_at, 'YYYY-MM-DD HH24:MI') AS created_at, to_char(t.updated_at, 'YYYY-MM-DD HH24:MI') AS updated_at,
+       to_char(t.resolved_at, 'YYYY-MM-DD HH24:MI') AS resolved_at,
+       COALESCE(NULLIF(r.name, ''), NULLIF(t.requester_name, ''), r.email::text, '-') AS requester,
+       c.name::text AS category, COALESCE(NULLIF(t.location_text, ''), l.name::text, '') AS location,
+       COALESCE(NULLIF(a.name, ''), CASE WHEN a.id IS NOT NULL THEN 'Tim IT' END) AS assignee
+     FROM tickets t LEFT JOIN users r ON r.id = t.requester_id LEFT JOIN users a ON a.id = t.assignee_id
+     LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN locations l ON l.id = t.location_id
+     WHERE t.public_token = ?`, [token]);
+}
+
+export async function formOptions() {
+  const [categories, levels, locations] = await Promise.all([
+    all<{ id: number; name: string; icon: string }>('SELECT id, name::text AS name, icon FROM categories WHERE active ORDER BY sort, name'),
+    all<{ id: number; name: string }>('SELECT id, name::text AS name FROM levels ORDER BY sort, name'),
+    all<{ name: string; building: string }>('SELECT name::text AS name, building FROM locations WHERE active ORDER BY name'),
+  ]);
+  return { categories, levels, locations };
+}
+
+// ---------------------------------------------------------------- basis pengetahuan (publik: hanya yang terbit)
+
+export type KbBrief = { id: number; title: string; excerpt: string; category: string | null; icon: string | null; updated_at: string };
+
+export async function kbList(q = '', categoryId = 0, limit = 50): Promise<KbBrief[]> {
+  const where = ['k.published'];
+  const params: unknown[] = [];
+  if (q) { where.push("(k.title ILIKE '%' || ? || '%' OR k.body ILIKE '%' || ? || '%')"); params.push(q, q); }
+  if (categoryId) { where.push('k.category_id = ?'); params.push(categoryId); }
+  return all<KbBrief>(
+    `SELECT k.id, k.title, left(regexp_replace(k.body, '\\s+', ' ', 'g'), 180) AS excerpt, c.name::text AS category, c.icon,
+       to_char(k.updated_at, 'YYYY-MM-DD') AS updated_at
+     FROM kb_articles k LEFT JOIN categories c ON c.id = k.category_id
+     WHERE ${where.join(' AND ')} ORDER BY k.updated_at DESC LIMIT ${Math.max(1, Math.min(limit, 200))}`, params);
+}
+
+export async function kbArticle(id: number) {
+  if (!id) return null;
+  return one<{ id: number; title: string; body: string; category: string | null; category_id: number | null; author: string; updated_at: string }>(
+    `SELECT k.id, k.title, k.body, c.name::text AS category, k.category_id, k.author, to_char(k.updated_at, 'YYYY-MM-DD') AS updated_at
+     FROM kb_articles k LEFT JOIN categories c ON c.id = k.category_id WHERE k.id = ? AND k.published`, [id]);
 }

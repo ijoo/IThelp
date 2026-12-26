@@ -2,6 +2,30 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.2.0 — 2026-12-26
+
+**Halaman publik**: pelapor bisa membuat tiket dan membaca Basis Pengetahuan tanpa membuka panel.
+
+- **Halaman depan `/`** (sebelumnya langsung ke login): ajakan Buat Tiket, pencarian solusi, pilihan jenis masalah,
+  cara kerja, dan artikel terbaru.
+- **Buat Tiket `/lapor`**: judul, kategori, lokasi/ruangan, jenjang, dan uraian.
+  - Login Google **sudah** diatur: pelapor wajib masuk dengan akun Google sekolah dulu, lalu kembali otomatis ke
+    formulir. Nama dan email diambil dari akun.
+  - Login Google **belum** diatur: pelapor mengisi **nama pelapor** (wajib) dan email/no. HP (opsional).
+  - Isian tetap tersimpan bila ada yang salah.
+- **Status tiket `/tiket/<tautan>`**: setelah kirim, pelapor mendapat nomor tiket (`HD-YYMM-NNNN`) dan tautan rahasia
+  untuk memantau status (Diterima → Diproses → Selesai), dengan tombol Salin tautan.
+- **Basis Pengetahuan publik `/kb`**: daftar artikel yang terbit, pencarian, filter kategori, dan halaman artikel.
+- **Perlindungan formulir publik:** cek asal request, token formulir bertanda tangan (berlaku 4 jam), kolom jebakan
+  bot, dan batas 5 tiket per 15 menit per IP (10 per akun bila login). Hanya kiriman yang berhasil yang dihitung.
+- Tiket baru tercatat di Log (sumber Tiket) dan langsung muncul di Dashboard Tim IT ("Perlu ditangani").
+- Menu pelapor Buat Tiket dan Basis Pengetahuan kini membuka halaman publik. Halaman login punya tautan kembali ke
+  halaman depan.
+- Login Google mendukung kembali ke halaman publik setelah masuk (`/auth/login?next=/lapor`); tujuan dibatasi ke
+  halaman publik IThelp.
+- **Database:** migrasi `003_public_ticket` (kolom kontak, lokasi teks, sumber, dan token tautan tiket; tabel
+  `rate_limits`).
+
 ## 0.1.0 — 2026-12-26
 
 Kerangka awal IT Helpdesk, dibangun dari stack, installer, dan updater ITinv v2.17.1.

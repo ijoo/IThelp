@@ -19,6 +19,7 @@ export function HeadLinks({ csrf, theme }: { csrf?: string; theme?: string }) {
       <link rel="stylesheet" href={asset('css/popup.css')} />
       <link rel="stylesheet" href={asset('css/login.css')} />
       <link rel="stylesheet" href={asset('css/dashboard.css')} />
+      <link rel="stylesheet" href={asset('css/public.css')} />
       <link rel="stylesheet" href={asset('css/theme-dark.css')} />
       <link rel="stylesheet" href={asset('css/theme-compact.css')} />
     </>

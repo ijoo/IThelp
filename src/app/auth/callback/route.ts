@@ -49,7 +49,7 @@ export async function GET(req: Request) {
     await exec('UPDATE users SET last_login_at = localtimestamp(0) WHERE id = ?', [row!.id]);
     await logEvent('info', 'login', 'Login Google (' + role + '): ' + user.email, '', { actor: user.email });
     await setFlash('Masuk sebagai ' + role + ': ' + user.email + '.');
-    return seeOther('/admin');
+    return seeOther(user.next || '/admin');
   } catch (e) {
     if (!(e instanceof GoogleAuthError)) throw e;
     await logEvent('warning', 'login', 'Login Google gagal: ' + e.message, '', { actor: '' });

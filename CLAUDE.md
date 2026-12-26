@@ -10,8 +10,9 @@ Dokumen lain:
 - `CHANGELOG.md`: riwayat semua versi (baca bagian teratas untuk tahu kondisi terbaru).
 - `docs/ARCHITECTURE.md`: rincian arsitektur, alur data, dan jebakan teknis. **Baca sebelum mengubah kode inti.**
 
-**Status:** v0.1.0 adalah kerangka. Menu helpdesk masih placeholder "Segera hadir" (`PLACEHOLDERS` di `config.ts`).
-Pengguna akan meminta isi menu satu per satu. Tabel databasenya sudah ada di `migrations/002_helpdesk.sql`.
+**Status:** halaman publik (`/`, `/lapor`, `/tiket/<token>`, `/kb`) sudah jalan sejak v0.2.0. Menu panel Tim IT
+masih placeholder "Segera hadir" (`PLACEHOLDERS` di `config.ts`); pengguna akan meminta isi menu satu per satu. Tabel
+databasenya ada di `migrations/002_helpdesk.sql` + `003_public_ticket.sql`.
 
 ## Aturan wajib
 
@@ -50,13 +51,15 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
 | `src/app/(admin)/admin/*` | Halaman panel (layout dengan sidebar). `page.tsx` = Dashboard (staf/pelapor) |
 | `src/app/(admin)/admin/[slug]/page.tsx` | Placeholder "Segera hadir" untuk slug di `PLACEHOLDERS`. Menu yang dikerjakan dapat folder sendiri (rute statis menang atas `[slug]`), lalu slug-nya dihapus dari `PLACEHOLDERS` |
 | `src/app/(admin)/admin/users` | Pengguna & Peran (superadmin): Tim IT / Pelapor, aktif/nonaktif |
-| `src/app/(plain)` | Login, `/setup` (wizard awal) |
+| `src/app/(plain)` | Halaman publik (`page.tsx` = `/`, `lapor/`, `lapor/kirim/route.ts`, `tiket/[token]`, `kb/`), login, `/setup` |
 | `src/app/do/[...path]/route.ts` | **Semua POST form panel** → handler di `src/lib/actions.ts` (key = path halaman) |
 | `src/app/api/*` | JSON: `health`, `cron/drive`, `cron/log` |
 | `src/app/auth/*` | Login PIN, Google OAuth (login + Drive), logout. `callback` membuat akun Pelapor otomatis |
 | `src/app/denied/route.ts` | Pasang pesan "akses ditolak" lalu redirect (Server Component tidak bisa set cookie) |
 | `src/lib/db.ts` | Helper SQL: `all`, `one`, `value`, `column`, `exec`, `insert`, `tx` |
-| `src/lib/helpdesk.ts` | Query helpdesk (saat ini: data Dashboard). Logika tiket ditambahkan di sini |
+| `src/lib/helpdesk.ts` | Query helpdesk: Dashboard, `createTicket` (nomor `HD-YYMM-NNNN` di `tx()`), `rateAllowed`/`rateHit`, `ticketByToken`, KB publik. Logika tiket lain ditambahkan di sini |
+| `src/lib/public.ts` | Halaman publik: `formToken`/`formTokenOk` (token formulir tanpa sesi), `reportMode()` (mode `google`/`name` + pelapor yang login) |
+| `src/components/public.tsx` | `PublicShell` (header/nav/footer halaman publik); gaya di `public/assets/css/public.css` |
 | `src/lib/actions.ts` | Handler form, dibungkus `guard()` (InventoryError → flash merah) |
 | `src/lib/auth.ts` | Sesi, PIN (scrypt), peran, `requireStaff`, IP klien, cookie flash/reopen |
 | `src/lib/config.ts` | Peran (`ROLES`), `TICKET_STATUS`, `STAFF_MENU`, `REQUESTER_MENU`, `PIN_ONLY_PAGES`, `REQUESTER_PAGES`, `PLACEHOLDERS` |
@@ -98,6 +101,13 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
     dan `apiSession` (403).
   - `REQUESTER_ONLY_PAGES` (Tiket Saya) mengalihkan staf ke `/admin/tickets`.
   - Handler khusus superadmin memanggil `requirePin(c)`.
+- **Formulir publik `/lapor/kirim`** tidak punya sesi admin: wajib `sameOrigin` + `formTokenOk` + honeypot `website`
+  + `rateAllowed` (hitung dengan `rateHit` hanya setelah berhasil). Bila pelapor login, `csrf` sesi juga dicek. Mode
+  ditentukan `googleReady()`: sudah diatur → wajib login Google; belum → nama pelapor wajib.
+- **Login Google `next`:** hanya tujuan yang lolos `safeNext()` (halaman publik `/lapor`, `/kb`, `/tiket`). Jangan
+  longgarkan regex-nya ke URL bebas (open redirect).
+- **Tautan status tiket** `/tiket/<public_token>` adalah rahasia (token acak 18 byte). Jangan tampilkan catatan internal
+  atau data pribadi lain di sana; jangan buat pencarian tiket publik berdasarkan nomor (`code` berurutan, mudah ditebak).
 - **Data pelapor milik sendiri:** saat membuat halaman tiket untuk pelapor, selalu filter
   `requester_id = (SELECT id FROM users WHERE email = session.email)`. Jangan percaya id dari form/URL.
 - **Pelaku** (kolom "dicatat oleh") diambil dari `actor()` (`src/lib/ctx.ts`, AsyncLocalStorage).

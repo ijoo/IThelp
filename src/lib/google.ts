@@ -18,9 +18,15 @@ const b64 = (b: Buffer) => b.toString('base64url');
 export type OAuthPurpose = 'login' | 'drive';
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
-export async function googleAuthUrl(purpose: OAuthPurpose = 'login'): Promise<string> {
+/** Tujuan setelah login yang diizinkan: hanya halaman publik IThelp (bukan URL luar). */
+export function safeNext(next: unknown): string {
+  const n = typeof next === 'string' ? next : '';
+  return /^\/(lapor|kb|tiket)(\/[\w-]*)?$/.test(n) ? n : '';
+}
+
+export async function googleAuthUrl(purpose: OAuthPurpose = 'login', next = ''): Promise<string> {
   const cfg = await googleConfig();
-  const oauth = { state: b64(randomBytes(24)), nonce: b64(randomBytes(24)), verifier: b64(randomBytes(48)), time: Math.floor(Date.now() / 1000), purpose };
+  const oauth = { state: b64(randomBytes(24)), nonce: b64(randomBytes(24)), verifier: b64(randomBytes(48)), time: Math.floor(Date.now() / 1000), purpose, next: safeNext(next) };
   (await cookies()).set(STATE_COOKIE, sign(Buffer.from(JSON.stringify(oauth)).toString('base64url')), {
     httpOnly: true, secure: secureCookies(), sameSite: 'lax', path: '/auth/', maxAge: STATE_SECONDS,
   });
@@ -68,7 +74,7 @@ export function checkClaims(idToken: string, nonce: string, cfg: { client_id: st
   return { email, name: Array.from(name || email.split('@')[0]).slice(0, 80).join('') };
 }
 
-export type GoogleResult = { purpose: OAuthPurpose; email: string; name: string; refreshToken: string; scope: string };
+export type GoogleResult = { purpose: OAuthPurpose; email: string; name: string; refreshToken: string; scope: string; next: string };
 
 /** Proses kembalinya pengguna dari Google; mengembalikan email yang terverifikasi (dan refresh token untuk Drive). */
 export async function googleCallback(query: URLSearchParams): Promise<GoogleResult> {
@@ -76,7 +82,7 @@ export async function googleCallback(query: URLSearchParams): Promise<GoogleResu
   const raw = unsign(jar.get(STATE_COOKIE)?.value);
   jar.set(STATE_COOKIE, '', { path: '/auth/', maxAge: 0 });
   const err = query.get('error');
-  let oauth: { state: string; nonce: string; verifier: string; time: number; purpose?: OAuthPurpose } | null = null;
+  let oauth: { state: string; nonce: string; verifier: string; time: number; purpose?: OAuthPurpose; next?: string } | null = null;
   try {
     oauth = raw ? JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) : null;
   } catch {
@@ -114,5 +120,5 @@ export async function googleCallback(query: URLSearchParams): Promise<GoogleResu
   }
   const purpose: OAuthPurpose = oauth.purpose === 'drive' ? 'drive' : 'login';
   const user = checkClaims(json.id_token, oauth.nonce, cfg, purpose === 'drive');
-  return { ...user, purpose, refreshToken: typeof json.refresh_token === 'string' ? json.refresh_token : '', scope: String(json.scope ?? '') };
+  return { ...user, purpose, next: safeNext(oauth.next), refreshToken: typeof json.refresh_token === 'string' ? json.refresh_token : '', scope: String(json.scope ?? '') };
 }

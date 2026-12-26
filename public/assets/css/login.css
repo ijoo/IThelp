@@ -170,3 +170,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ip-signin-form { animation: none; }
 }
+
+/* Tautan ke halaman depan publik (IThelp). */
+.ip-signin-home { display: inline-flex; align-items: center; gap: .35rem; margin-top: 1.5rem; font-size: .875rem; color: var(--bs-secondary-color); text-decoration: none; }
+.ip-signin-home:hover { color: var(--ip-primary); text-decoration: underline; text-underline-offset: .2em; }
+html[data-bs-theme="dark"] .ip-signin-home:hover { color: var(--ipd-accent); }

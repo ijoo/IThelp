@@ -4,9 +4,22 @@ Aplikasi **IT Helpdesk** IPEKA: guru dan staf menyampaikan keluhan atau masalah 
 akun), lalu **Tim IT** menindaklanjutinya sampai selesai. Stack, installer, dan updater sama dengan ITinv
 (Inventory IT): **Next.js + PostgreSQL**, dipasang di VPS baru dengan satu perintah.
 
-**Status v0.1.0: kerangka.** Login, peran, menu, dashboard, pengaturan sistem, backup, installer, dan updater sudah
-jalan. Menu helpdesk (Tiket, Master Data, Tim IT, Laporan, Basis Pengetahuan) masih menampilkan halaman
-*Segera hadir* berisi rencana isinya, dan dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
+**Status v0.2.0.** Halaman publik sudah jalan: pelapor membuat tiket dan membaca Basis Pengetahuan. Login, peran,
+dashboard, pengaturan sistem, backup, installer, dan updater juga sudah jalan. Menu panel Tim IT (Tiket, Master Data,
+Tim IT, Laporan, kelola Basis Pengetahuan) masih menampilkan halaman *Segera hadir* berisi rencana isinya, dan
+dikerjakan satu per satu. Tabel databasenya sudah disiapkan.
+
+**Halaman publik** (tanpa membuka panel):
+
+| Alamat | Isi |
+|---|---|
+| `/` | Halaman depan: Buat Tiket, cari solusi, jenis masalah, artikel terbaru |
+| `/lapor` | Formulir tiket. Login Google **sudah** diatur: wajib masuk dengan akun Google sekolah dulu. **Belum** diatur: pelapor mengisi nama (dan email/no. HP opsional) |
+| `/tiket/<tautan>` | Status tiket. Tautan rahasia diberikan setelah tiket terkirim; simpan untuk memantau |
+| `/kb`, `/kb/<id>` | Basis Pengetahuan: artikel yang terbit, pencarian, filter kategori |
+
+Formulir publik dilindungi cek asal request, token formulir (4 jam), kolom jebakan bot, dan batas 5 tiket per 15
+menit per IP (10 per akun Google).
 
 **Menu:**
 - **Dashboard**: tiket per status, antrean tanpa petugas, tiket aktif per kategori dan prioritas, beban Tim IT,
@@ -148,7 +161,7 @@ berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restor
 |---|---|---|
 | **Superadmin** | PIN | Semua menu, termasuk Pengaturan (Identitas & SSL, Pengguna & Peran, Login Google, Backup & Restore, Ganti PIN, Log). |
 | **Tim IT** | Google, email didaftarkan di Pengguna & Peran | Menangani tiket, master data, Tim IT, Laporan, Basis Pengetahuan. Tidak bisa membuka Pengaturan. |
-| **Pelapor** | Google, email domain sekolah mana pun | Akun dibuat otomatis saat pertama kali masuk. Hanya Beranda, Buat Tiket, Tiket Saya, Basis Pengetahuan. |
+| **Pelapor** | Google, email domain sekolah mana pun | Akun dibuat otomatis saat pertama kali masuk. Hanya Beranda, Buat Tiket, Tiket Saya, Basis Pengetahuan. Selama Login Google belum diatur, siapa pun bisa membuat tiket di `/lapor` dengan mengisi nama. |
 
 - Peran dan status aktif dibaca ulang di setiap request, jadi perubahan di Pengguna & Peran langsung berlaku.
 - Pengguna yang **dinonaktifkan** langsung keluar dan tidak bisa masuk lagi sampai diaktifkan.
