@@ -6,7 +6,7 @@ import { TICKET_CHANNELS, TICKET_STATUS } from '@/lib/config';
 import { statusMailReady, mailConfig } from '@/lib/mail';
 import { NOTE_MAX, staffUserId, ticketDetail, ticketFilterOptions, type TimelineItem } from '@/lib/tickets';
 import { fmtDateTime, int } from '@/lib/util';
-import { AdminPage, Csrf, TicketBadge } from '@/components/ui';
+import { AdminPage, Csrf, PriorityBadge, TicketBadge } from '@/components/ui';
 import { RATING_LABEL } from '@/lib/my-tickets';
 
 const SOURCE: Record<string, string> = { web: 'Formulir publik (tanpa login)', google: 'Formulir publik (akun Google)', staff: 'Dibuat Tim IT' };
@@ -74,9 +74,9 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
           <article className="card">
             <div className="card-body">
               <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span className="font-monospace fw-semibold text-secondary">{t.code}</span>
+                <span className="ip-tk-code text-secondary">{t.code}</span>
                 <TicketBadge status={t.status} />
-                {t.priority ? <span className={'badge text-bg-' + (t.priority_color || 'secondary')}>{t.priority}</span> : null}
+                {t.priority ? <PriorityBadge name={t.priority} color={t.priority_color} /> : null}
                 {t.overdue ? <span className="badge text-bg-danger"><i className="ri-alarm-warning-line me-1" aria-hidden="true" />Lewat target</span> : null}
               </div>
               <h2 className="h4 mb-2 ip-tk-title">{t.subject}</h2>

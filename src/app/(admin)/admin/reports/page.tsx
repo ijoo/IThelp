@@ -4,7 +4,7 @@ import { readParams, qs, type SearchParams } from '@/lib/page';
 import { PRESETS, fmtDay, readPeriod, reportData, type Breakdown } from '@/lib/reports';
 import { hoursText } from '@/lib/team';
 import { num } from '@/lib/util';
-import { AdminPage } from '@/components/ui';
+import { AdminPage, PriorityBadge } from '@/components/ui';
 
 function pct(a: number, b: number): string {
   return b ? Math.round((a / b) * 100) + '%' : '-';
@@ -150,7 +150,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                     <tbody>
                       {d.byPriority.map((r) => (
                         <tr key={r.key || r.name}>
-                          <td>{r.color ? <span className={'badge text-bg-' + r.color}>{r.name}</span> : <span className="text-secondary">{r.name}</span>}</td>
+                          <td>{r.color ? <PriorityBadge name={r.name} color={r.color} /> : <span className="text-secondary">{r.name}</span>}</td>
                           <td className="text-end fw-semibold">{num(r.created)}</td>
                           <td className="text-end">{num(r.resolved)}</td>
                           <td className="text-end">{r.sla_total ? pct(r.sla_met, r.sla_total) + ' (' + r.sla_met + '/' + r.sla_total + ')' : '-'}</td>

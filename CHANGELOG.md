@@ -2,6 +2,24 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.11.0 — 2026-12-27
+
+Tampilan baru panel (dirancang dengan panduan ui-ux-pro-max: pola *app shell*, gaya minimal/Swiss), tetap dengan warna
+sekolah IPEKA: biru #034EA2, navy #102245, kuning #FFCB05, sky #2EA3DC, oranye #E96E24.
+
+- **Sidebar** navy IPEKA dengan garis kuning di bawah nama aplikasi dan penanda kuning pada menu aktif; submenu bergaris
+  panduan.
+- **Topbar** putih bergaris tipis dengan avatar inisial, email/peran, dan versi (teks peran kini 12px, sebelumnya 9px).
+- **Status tiket** berupa label berwarna lembut + titik, **prioritas** berupa titik warna + nama (Tinggi = oranye IPEKA,
+  Darurat = merah). Semua pasangan warna diuji kontras ≥ 4,5:1, terang maupun gelap.
+- **Daftar tiket:** nomor tiket tebal tanpa garis bawah, judul tanpa garis bawah, sorotan baris saat kursor lewat. Di
+  ponsel setiap tiket tampil sebagai kartu (nomor + status, judul, prioritas + waktu) tanpa perlu geser ke samping.
+- **Tab** (status tiket, Pengguna) menjadi kontrol bersegmen; kartu berbingkai tipis radius 12px; tombol dan isian
+  setinggi 40px; isian berlatar putih.
+- Cincin fokus keyboard terlihat di semua elemen; animasi dimatikan bila perangkat meminta (*reduce motion*).
+- Tema Modern, Kompak, Gelap, dan Otomatis tetap berlaku. Semua gaya baru ada di satu file
+  `public/assets/css/refresh.css`; lepas `<link>`-nya di `src/components/head.tsx` untuk kembali ke tampilan lama.
+
 ## 0.10.2 — 2026-12-26
 
 - **Tautan Tiket Saya kembali tepat ke tiketnya setelah login Google.** Sebelumnya pelapor yang mengklik "Tiket Saya"

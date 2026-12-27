@@ -20,6 +20,8 @@ export function HeadLinks({ csrf, theme }: { csrf?: string; theme?: string }) {
       <link rel="stylesheet" href={asset('css/login.css')} />
       <link rel="stylesheet" href={asset('css/dashboard.css')} />
       <link rel="stylesheet" href={asset('css/public.css')} />
+      {/* Tampilan v0.11: lepas baris ini untuk kembali ke tampilan lama. */}
+      <link rel="stylesheet" href={asset('css/refresh.css')} />
       <link rel="stylesheet" href={asset('css/theme-dark.css')} />
       <link rel="stylesheet" href={asset('css/theme-compact.css')} />
     </>

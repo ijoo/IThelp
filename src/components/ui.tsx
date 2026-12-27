@@ -16,6 +16,13 @@ function MenuLink({ item, active }: { item: MenuItem; active: string }) {
   );
 }
 
+/** Inisial untuk avatar topbar: superadmin "SA", selain itu dua huruf dari bagian depan email. */
+function initials(s: Session): string {
+  if (s.kind === 'pin' || !s.email) return 'SA';
+  const parts = s.email.split('@')[0].split(/[._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? parts[0]?.[1] ?? '')).toUpperCase();
+}
+
 /** Kerangka halaman admin: sidebar, topbar, isi, pesan flash. */
 export async function AdminPage({ title, active, session, children }: { title: string; active: string; session: Session; children: React.ReactNode }) {
   const [id, flash] = await Promise.all([identity(), readFlash()]);
@@ -62,13 +69,16 @@ export async function AdminPage({ title, active, session, children }: { title: s
               <i className="ri-menu-line" />
             </button>
             <h1 className="flex-grow-1">{title}</h1>
-            <span className="ip-version small text-secondary text-nowrap" title={ROLES[session.role].desc}>
-              <span className={'badge me-1 ' + (session.role === 'requester' ? 'text-bg-secondary' : session.role === 'superadmin' ? 'text-bg-primary' : 'text-bg-info')}>{ROLES[session.role].label}</span>
-              <span className="d-none d-sm-inline">{session.kind === 'pin' ? 'PIN' : session.email} · </span>v{APP_VERSION}
-            </span>
+            <div className="ip-user" title={ROLES[session.role].desc + ' · v' + APP_VERSION}>
+              <span className={'ip-user-avatar is-' + session.role} aria-hidden="true">{initials(session)}</span>
+              <span className="ip-user-text d-none d-sm-grid">
+                <span className="ip-user-name">{session.kind === 'pin' ? 'Superadmin' : session.email}</span>
+                <span className="ip-user-role">{ROLES[session.role].label} · v{APP_VERSION}</span>
+              </span>
+            </div>
             <form method="post" action="/auth/logout">
               <input type="hidden" name="csrf" value={session.csrf} />
-              <button className="btn btn-light" type="submit"><i className="ri-logout-box-r-line me-1" />Keluar</button>
+              <button className="btn btn-light ip-logout" type="submit" aria-label="Keluar"><i className="ri-logout-box-r-line" aria-hidden="true" /><span className="d-none d-md-inline ms-1">Keluar</span></button>
             </form>
           </header>
           <main className="ip-content">{children}</main>
@@ -84,9 +94,16 @@ export function Csrf({ session }: { session: Session }) {
   return <input type="hidden" name="csrf" value={session.csrf} />;
 }
 
-export function TicketBadge({ status }: { status: string }) {
-  const [label, cls] = TICKET_STATUS[status] ?? [status, 'text-bg-secondary'];
-  return <span className={'badge ' + cls}>{label}</span>;
+/** Status tiket: label berwarna lembut + titik (warna tidak sendirian membawa arti; gaya .ip-st di refresh.css). */
+export function TicketBadge({ status, className = '' }: { status: string; className?: string }) {
+  const label = TICKET_STATUS[status]?.[0] ?? status;
+  return <span className={'ip-st is-' + (TICKET_STATUS[status] ? status : 'other') + (className ? ' ' + className : '')}>{label}</span>;
+}
+
+/** Prioritas: titik warna (warna Bootstrap dari priorities.color) + nama. */
+export function PriorityBadge({ name, color }: { name: string; color: string | null }) {
+  const c = ['secondary', 'info', 'warning', 'danger', 'primary', 'success'].includes(color ?? '') ? color : 'secondary';
+  return <span className={'ip-pri is-' + c}>{name}</span>;
 }
 
 /** Navigasi halaman untuk daftar server-side. query = parameter yang dipertahankan. */

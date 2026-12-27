@@ -3,7 +3,7 @@ import { requireStaff } from '@/lib/auth';
 import { pageNumber, qs, readParams, type SearchParams } from '@/lib/page';
 import { TICKET_VIEWS, staffUserId, ticketCounts, ticketFilterOptions, ticketList, type TicketView } from '@/lib/tickets';
 import { fmtDateTime, int, num } from '@/lib/util';
-import { AdminPage, Empty, Pager, SortTh, TicketBadge } from '@/components/ui';
+import { AdminPage, Empty, Pager, PriorityBadge, SortTh, TicketBadge } from '@/components/ui';
 
 const HINT: Record<TicketView, string> = {
   all: 'Semua tiket dari pelapor, terbaru diperbarui dulu.',
@@ -107,7 +107,7 @@ export async function TicketListPage({ view, searchParams }: { view: TicketView;
                 ) : null}
                 {rows.map((t) => (
                   <tr key={t.id} className={t.overdue ? 'ip-tk-overdue' : undefined}>
-                    <td className="text-nowrap"><a className="fw-semibold font-monospace" href={'/admin/tickets/' + t.id}>{t.code}</a></td>
+                    <td className="text-nowrap"><a className="ip-tk-code" href={'/admin/tickets/' + t.id}>{t.code}</a></td>
                     <td className="ip-tk-subject">
                       <a className="text-reset fw-semibold d-block text-truncate" href={'/admin/tickets/' + t.id}>{t.subject}</a>
                       <span className="small text-secondary">
@@ -117,7 +117,7 @@ export async function TicketListPage({ view, searchParams }: { view: TicketView;
                     </td>
                     <td className="d-none d-lg-table-cell small">{t.category_icon ? <i className={t.category_icon + ' me-1 text-secondary'} aria-hidden="true" /> : null}{t.category ?? '-'}</td>
                     <td>
-                      {t.priority ? <span className={'badge text-bg-' + (t.priority_color || 'secondary')}>{t.priority}</span> : <span className="small text-secondary">-</span>}
+                      {t.priority ? <PriorityBadge name={t.priority} color={t.priority_color} /> : <span className="small text-secondary">-</span>}
                       {t.overdue ? <span className="d-block small text-danger fw-semibold mt-1" title={'Target selesai ' + fmtDateTime(t.due_at)}><i className="ri-alarm-warning-line" aria-hidden="true" /> Lewat target</span> : null}
                     </td>
                     <td className="d-none d-md-table-cell small">{t.assignee ?? <span className="text-secondary">Belum ditugaskan</span>}</td>

@@ -6,6 +6,7 @@ import { ticketByToken } from '@/lib/helpdesk';
 import { publicTimeline } from '@/lib/tickets';
 import { TICKET_STATUS } from '@/lib/config';
 import { PublicShell } from '@/components/public';
+import { TicketBadge } from '@/components/ui';
 
 export const metadata = { title: 'Status Tiket | IT Helpdesk', referrer: 'no-referrer' };
 
@@ -24,7 +25,6 @@ export default async function TicketStatusPage({ params }: { params: Promise<{ t
   const lastNote = history.find((h) => h.type === 'comment' && !h.from_requester);
   // waiting = masih diproses (menunggu jawaban pelapor); closed = sesudah selesai.
   const pos = { new: 0, in_progress: 1, waiting: 1, resolved: 2, closed: 2 }[t.status] ?? 0;
-  const [label, cls] = TICKET_STATUS[t.status] ?? [t.status, 'text-bg-secondary'];
   // Belum login: langsung ke login Google lalu kembali ke tiket ini di Tiket Saya (tujuan diizinkan safeNext()).
   const myLink = session ? '/admin/my-tickets/' + t.id : '/auth/login?next=' + encodeURIComponent('/admin/my-tickets/' + t.id);
   return (
@@ -36,7 +36,7 @@ export default async function TicketStatusPage({ params }: { params: Promise<{ t
               <p className="ip-pub-ticket-code">{t.code}</p>
               <h1 className="ip-pub-h1">{t.subject}</h1>
             </div>
-            <span className={'badge ' + cls + ' ip-pub-ticket-badge'}>{label}</span>
+            <TicketBadge status={t.status} className="ip-pub-ticket-badge" />
           </header>
           <ol className="ip-pub-track" aria-label="Perjalanan tiket">
             {STEPS.map(([k, l, icon], i) => (

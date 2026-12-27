@@ -207,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.11.0 | Tampilan baru `refresh.css` (sidebar navy + aksen kuning IPEKA, topbar avatar, `TicketBadge`/`PriorityBadge` soft, tabel tiket jadi kartu di ponsel, fokus keyboard) |
 | v0.10.2 | Tautan Tiket Saya setelah login Google: `src/lib/next.ts` (`safeNext` + `/admin/my-tickets`), `requireStaff(path, back)`, `?next=` di halaman login |
 | v0.10.1 | Perbaikan review: `fitCookie` + draf sessionStorage (`form[data-draft]`), `int()` dibatasi rentang integer, `own()` untuk semua cek kunci objek |
 | v0.10.0 | Tiket Saya pelapor (`my-tickets.ts`, penilaian `tickets.rating`/`rating_note`/`rated_at`, email balasan ke petugas, tautan tiket lama saat login Google) |

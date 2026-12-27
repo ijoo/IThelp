@@ -4,6 +4,7 @@ import { APP_VERSION, TICKET_STATUS } from '@/lib/config';
 import type { StatusCounts, TicketBrief } from '@/lib/helpdesk';
 import { uptimeText, type ServerInfo, type Usage } from '@/lib/server-info';
 import { num } from '@/lib/util';
+import { PriorityBadge } from '@/components/ui';
 import { STATE, backupState, fmt } from './server-status';
 
 function pct(n: number, total: number): number {
@@ -146,7 +147,7 @@ function TicketList({ rows, empty, staff }: { rows: TicketBrief[]; empty: React.
               {t.code} · {staff ? t.requester + ' · ' : ''}{t.category ?? 'Tanpa kategori'} · {t.created_at}
             </span>
           </span>
-          {t.priority ? <span className={'badge text-bg-' + (t.priority_color || 'secondary')}>{t.priority}</span> : null}
+          {t.priority ? <PriorityBadge name={t.priority} color={t.priority_color} /> : null}
           <span className="ip-dash-ticket-status">{TICKET_STATUS[t.status]?.[0] ?? t.status}</span>
         </li>
       ))}
@@ -231,7 +232,7 @@ export function StaffDashboard({ data, server, admin }: { data: StaffData; serve
             {data.byPriority.map((p) => (
               <li key={p.id} className={p.open ? '' : 'is-zero'}>
                 <a href="/admin/tickets">
-                  <span><span className={'badge text-bg-' + p.color}>{p.name}</span></span>
+                  <span><PriorityBadge name={p.name} color={p.color} /></span>
                   <span className="ip-dash-num">{num(p.open)}</span>
                 </a>
               </li>

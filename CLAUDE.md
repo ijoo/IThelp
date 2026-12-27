@@ -196,6 +196,8 @@ akses push GitHub, dan catatan memory Claude (`~/.claude/projects/<folder>/memor
 - **Perubahan host** (nginx, systemd, folder): taruh di `deploy/post-update.sh`. Skrip itu dijalankan setiap
   `ithelp-update` sebagai root dan harus aman diulang. Instalasi baru dari `install.sh`.
 - **Tema:** CSS baru harus terlihat benar di tema gelap (`theme-dark.css`, selector
-  `html[data-bs-theme="dark"]`) dan kompak, serta di layar 390px.
+  `html[data-bs-theme="dark"]`) dan kompak, serta di layar 390px. Tampilan v0.11 ada di `refresh.css` (dimuat setelah
+  gaya lama, sebelum theme-dark/compact; token `--rf-*`, warna IPEKA). Status tiket pakai `<TicketBadge>` (`.ip-st`),
+  prioritas `<PriorityBadge>` (`.ip-pri`), jangan `badge text-bg-*` baru. Teks minimal 12px, kontras ≥ 4,5:1.
 - **Ikon:** hanya kelas `ri-*` yang ada di Remix Icon (dicek `tests/icons.test.ts`).
 - Perbarui `README.md` bila ada perubahan yang terlihat pengguna atau admin server.

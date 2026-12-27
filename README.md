@@ -229,7 +229,11 @@ berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restor
 
 Pilih di **Pengaturan > Identitas & SSL > Tema tampilan**: **Modern** (bawaan), **Modern Kompak** (jarak lebih
 rapat), **Modern Gelap**, dan **Modern Otomatis** (terang/gelap mengikuti perangkat).
-Kode: `src/lib/theme.ts`, `public/assets/css/{popup,login,dashboard,theme-dark,theme-compact}.css`.
+Kode: `src/lib/theme.ts`, `public/assets/css/{popup,login,dashboard,refresh,theme-dark,theme-compact}.css`.
+
+Sejak v0.11.0 semua tema memakai tampilan baru (`refresh.css`) dengan warna sekolah IPEKA: sidebar navy dengan penanda
+kuning, badge status berwarna lembut, dan daftar tiket berbentuk kartu di ponsel. Untuk kembali ke tampilan lama, lepas
+baris `<link ... refresh.css>` di `src/components/head.tsx` lalu rilis ulang.
 
 ## Berdampingan dengan ITinv di satu VPS
 
