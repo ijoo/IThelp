@@ -16,30 +16,36 @@ export default async function Home() {
     <PublicShell id={id} session={session} active="/" flash={flash}>
       <section className="ip-pub-hero">
         <div className="ip-pub-wrap ip-pub-hero-grid">
-          <div>
+          <div className="ip-pub-hero-main">
             <p className="ip-pub-eyebrow"><i className="ri-customer-service-2-line" aria-hidden="true" />Layanan Tim IT {id.school}</p>
             <h1 className="ip-pub-title">Ada kendala IT? Laporkan, Tim IT tindak lanjuti.</h1>
             <p className="ip-pub-lead">
               Laptop, Chromebook, proyektor, printer, WiFi, aplikasi, atau akun sekolah bermasalah? Kirim tiket, lalu pantau
               statusnya sampai selesai.
             </p>
-            <div className="ip-pub-hero-cta">
-              <a className="btn btn-light btn-lg" href="/lapor"><i className="ri-add-circle-line me-2" aria-hidden="true" />Buat Tiket</a>
-              <span className="ip-pub-hero-note">
-                {google ? <><i className="ri-shield-user-line" aria-hidden="true" />Masuk dengan akun Google sekolah saat mengirim.</>
-                  : <><i className="ri-user-line" aria-hidden="true" />Cukup isi nama Anda, tanpa perlu login.</>}
-              </span>
-            </div>
+            <form className="ip-pub-search ip-pub-search-hero" action="/kb" role="search">
+              <label htmlFor="pub-q" className="ip-pub-search-label">Cari solusi dulu</label>
+              <div className="ip-pub-search-box">
+                <i className="ri-search-line" aria-hidden="true" />
+                <input id="pub-q" name="q" type="search" placeholder="Mis. lupa password, WiFi, printer" maxLength={80} />
+                <button className="btn btn-primary" type="submit">Cari</button>
+              </div>
+              <p className="ip-pub-search-hint">Banyak masalah umum sudah ada panduannya di Basis Pengetahuan.</p>
+            </form>
           </div>
-          <form className="ip-pub-search" action="/kb" role="search">
-            <label htmlFor="pub-q" className="ip-pub-search-label">Cari solusi dulu</label>
-            <div className="ip-pub-search-box">
-              <i className="ri-search-line" aria-hidden="true" />
-              <input id="pub-q" name="q" type="search" placeholder="Mis. lupa password, WiFi, printer" maxLength={80} />
-              <button className="btn btn-primary" type="submit">Cari</button>
-            </div>
-            <p className="ip-pub-search-hint">Banyak masalah umum sudah ada panduannya di Basis Pengetahuan.</p>
-          </form>
+          <aside className="ip-pub-hero-card" aria-labelledby="hero-card-title">
+            <h2 id="hero-card-title" className="ip-pub-hero-card-title">Cara kerjanya</h2>
+            <ol className="ip-pub-steps">
+              <li><span className="ip-pub-step-n">1</span><div><strong>Kirim tiket</strong><p>Tulis masalahnya, kategori, dan lokasi. Anda mendapat nomor tiket dan tautan untuk memantau statusnya.</p></div></li>
+              <li><span className="ip-pub-step-n">2</span><div><strong>Tim IT menangani</strong><p>Petugas menerima tiket, menghubungi Anda bila perlu, lalu mengerjakannya.</p></div></li>
+              <li><span className="ip-pub-step-n">3</span><div><strong>Selesai</strong><p>Pantau status lewat tautan tiket. Tiket ditutup setelah masalah teratasi.</p></div></li>
+            </ol>
+            <a className="btn ip-pub-cta" href="/lapor"><i className="ri-add-circle-line" aria-hidden="true" />Buat Tiket</a>
+            <p className="ip-pub-hero-note">
+              {google ? <><i className="ri-shield-user-line" aria-hidden="true" />Masuk dengan akun Google sekolah saat mengirim.</>
+                : <><i className="ri-user-line" aria-hidden="true" />Cukup isi nama Anda, tanpa perlu login.</>}
+            </p>
+          </aside>
         </div>
       </section>
 
@@ -57,17 +63,6 @@ export default async function Home() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section className="ip-pub-section">
-        <div className="ip-pub-wrap">
-          <h2 className="ip-pub-h2">Cara kerjanya</h2>
-          <ol className="ip-pub-steps">
-            <li><span className="ip-pub-step-n">1</span><div><strong>Kirim tiket</strong><p>Tulis masalahnya, kategori, dan lokasi. Anda mendapat nomor tiket dan tautan untuk memantau statusnya.</p></div></li>
-            <li><span className="ip-pub-step-n">2</span><div><strong>Tim IT menangani</strong><p>Petugas menerima tiket, menghubungi Anda bila perlu, lalu mengerjakannya.</p></div></li>
-            <li><span className="ip-pub-step-n">3</span><div><strong>Selesai</strong><p>Pantau status lewat tautan tiket. Tiket ditutup setelah masalah teratasi.</p></div></li>
-          </ol>
         </div>
       </section>
 

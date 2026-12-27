@@ -38,6 +38,11 @@ export function ModernLogin({ id, google, pinSet, flash, pinError, next = '' }: 
           <p className="ip-signin-app">{id.appName}</p>
           <p className="ip-signin-school">{id.school}{id.location && !id.school.includes(id.location) ? ' · ' + id.location : ''}</p>
         </div>
+        <ul className="ip-signin-points">
+          <li><i className="ri-ticket-2-line" aria-hidden="true" />Laporkan masalah IT dan pantau statusnya</li>
+          <li><i className="ri-customer-service-2-line" aria-hidden="true" />Tim IT menangani dan membalas tiket</li>
+          <li><i className="ri-book-open-line" aria-hidden="true" />Panduan solusi di Basis Pengetahuan</li>
+        </ul>
         <p className="ip-signin-copy">&copy; {year} {id.school}</p>
       </section>
       <section className="ip-signin-panel">

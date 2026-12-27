@@ -232,8 +232,10 @@ rapat), **Modern Gelap**, dan **Modern Otomatis** (terang/gelap mengikuti perang
 Kode: `src/lib/theme.ts`, `public/assets/css/{popup,login,dashboard,refresh,theme-dark,theme-compact}.css`.
 
 Sejak v0.11.0 semua tema memakai tampilan baru (`refresh.css`) dengan warna sekolah IPEKA: sidebar navy dengan penanda
-kuning, badge status berwarna lembut, dan daftar tiket berbentuk kartu di ponsel. Untuk kembali ke tampilan lama, lepas
-baris `<link ... refresh.css>` di `src/components/head.tsx` lalu rilis ulang.
+kuning, badge status berwarna lembut, dan daftar tiket berbentuk kartu di ponsel. Sejak v0.12.0 halaman publik dan login
+ikut bergaya sama (hero navy dengan pencarian solusi, kartu Buat Tiket kuning). Untuk kembali ke gaya lama panel, lepas
+baris `<link ... refresh.css>` di `src/components/head.tsx` lalu rilis ulang; susunan beranda dan login v0.12 hanya
+kembali penuh lewat versi sebelumnya (`git revert`).
 
 ## Berdampingan dengan ITinv di satu VPS
 

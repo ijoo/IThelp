@@ -216,10 +216,150 @@ textarea.form-control { min-height: 0; }
 .ip-my-item { border-radius: var(--rf-radius); }
 .ip-my-item:hover { border-color: #ABC4E0; box-shadow: var(--rf-shadow-lg); }
 
-/* ------------------------------------------------------------------ halaman publik & login */
+/* ------------------------------------------------------------------ halaman publik (v0.12) */
+/* Bahasa visual sama dengan panel: navy IPEKA + aksen kuning. Beranda mengikuti pola help center:
+   cari solusi dulu (aksi utama di hero), lalu kartu Buat Tiket berisi 3 langkah. */
+.ip-pub { --pub-bg: var(--rf-bg); --pub-line: var(--rf-line); --pub-line-strong: var(--rf-line-strong); --pub-radius: 14px; --pub-icon-bg: #E6EEF8; }
 .ip-pub-card { border-radius: 14px; }
 .ip-pub-btn { border-radius: 10px; }
-.ip-signin-btn { border-radius: 10px; }
+
+/* Header: menu aktif ditandai garis kuning di tepi bawah header (sama seperti penanda kuning sidebar panel). */
+.ip-pub-nav { align-self: stretch; }
+.ip-pub-nav a { position: relative; border-radius: 0; background: none !important; padding-inline: .75rem; }
+.ip-pub-nav a:hover { color: var(--pub-heading); }
+.ip-pub-nav a.is-active { color: var(--pub-heading); font-weight: 600; }
+.ip-pub-nav a.is-active::after {
+  content: ""; position: absolute; left: .75rem; right: .75rem; bottom: -1px; height: 3px;
+  border-radius: 3px 3px 0 0; background: var(--ip-yellow);
+}
+
+/* Hero navy dengan tepi bawah kuning. */
+.ip-pub-hero {
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(46, 163, 220, .22) 0%, rgba(46, 163, 220, 0) 60%),
+    linear-gradient(180deg, #102245 0%, #0B1832 100%);
+  border-bottom: 4px solid var(--ip-yellow);
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(3rem, 6vw, 5rem);
+}
+.ip-pub-hero::before { display: none; }
+@media (min-width: 992px) { .ip-pub-hero-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; } }
+.ip-pub-eyebrow { background: rgba(255, 203, 5, .12); border-color: rgba(255, 203, 5, .35); color: #FFE27A; }
+.ip-pub-title { max-width: 18ch; }
+.ip-pub-lead { color: rgba(255, 255, 255, .82); margin-bottom: 2rem; }
+
+.ip-pub-search-hero { background: transparent; box-shadow: none; padding: 0; max-width: 40rem; }
+.ip-pub-search-hero .ip-pub-search-label { color: #fff; font-size: 1rem; margin-bottom: .5rem; }
+.ip-pub-search-hero .ip-pub-search-box {
+  min-height: 3.5rem; border: 0; border-radius: 14px; padding: .375rem .375rem .375rem 1rem;
+  background: #fff; color: #1F2A3D; box-shadow: 0 16px 36px -14px rgba(0, 0, 0, .55);
+}
+.ip-pub-search-hero .ip-pub-search-box:focus-within { box-shadow: 0 0 0 3px var(--ip-yellow), 0 16px 36px -14px rgba(0, 0, 0, .55); }
+.ip-pub-search-hero .ip-pub-search-box > i { color: #5E6B7E; font-size: 1.15rem; }
+.ip-pub-search-hero .ip-pub-search-box input { font-size: 1.05rem; }
+.ip-pub-search-hero .ip-pub-search-box input::placeholder { color: #6B7789; }
+.ip-pub-search-hero .ip-pub-search-box .btn { min-height: 2.75rem; padding-inline: 1.25rem; border-radius: 10px; font-weight: 600; }
+.ip-pub-search-hero .ip-pub-search-hint { color: rgba(255, 255, 255, .74); }
+
+.ip-pub-hero-card {
+  background: var(--pub-surface); color: var(--pub-text);
+  border-radius: 16px; padding: 1.5rem 1.5rem 1.25rem;
+  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, .6);
+}
+.ip-pub-hero-card-title { font-family: "Outfit", "Inter", sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--pub-heading); margin: 0 0 .25rem; }
+.ip-pub-hero-card .ip-pub-steps { grid-template-columns: 1fr; gap: 0; margin-bottom: 1.25rem; }
+.ip-pub-hero-card .ip-pub-steps li { padding: .875rem 0; gap: .75rem; border: 0; border-bottom: 1px solid var(--pub-line); border-radius: 0; background: none; }
+.ip-pub-hero-card .ip-pub-steps li:last-child { border-bottom: 0; }
+.ip-pub-hero-card .ip-pub-steps p { font-size: .875rem; }
+.ip-pub-hero-card .ip-pub-step-n { width: 1.75rem; height: 1.75rem; font-size: .9rem; }
+.ip-pub-cta {
+  display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 3rem;
+  border: 0; border-radius: 12px; background: var(--ip-yellow); color: #102245; font-weight: 700; font-size: 1.05rem;
+  transition: background-color .15s;
+}
+.ip-pub-cta:hover, .ip-pub-cta:active { background: #F0BD00; color: #102245; }
+.ip-pub .ip-pub-cta:focus-visible { outline: 2px solid #102245; outline-offset: 2px; box-shadow: 0 0 0 5px var(--ip-yellow); }
+.ip-pub-hero-card .ip-pub-hero-note { display: flex; justify-content: center; margin: .75rem 0 0; font-size: .85rem; color: var(--pub-muted); text-align: center; }
+
+/* Bagian beranda dan halaman isi */
+.ip-pub-section { padding-top: clamp(2.25rem, 4vw, 3.25rem); }
+.ip-pub-h2 { font-size: 1.25rem; }
+.ip-pub-page-head .ip-pub-h1::after { content: ""; display: block; width: 2.5rem; height: 3px; margin-top: .625rem; border-radius: 3px; background: var(--ip-yellow); }
+.ip-pub-page-head .ip-pub-h1 { margin-bottom: .75rem; }
+.ip-pub-cats a, .ip-pub-kb-card, .ip-pub-kb-list a, .ip-pub-steps li { border-radius: 12px; }
+.ip-pub-cats a { min-height: 4.25rem; transition: border-color .15s, box-shadow .15s; }
+.ip-pub-cats a > i:first-child { background: var(--pub-icon-bg); color: var(--ip-primary); border-radius: 10px; }
+.ip-pub-cats a:hover, .ip-pub-kb-card:hover, .ip-pub-kb-list a:hover { border-color: var(--ip-primary); box-shadow: 0 1px 2px rgba(16, 34, 69, .06); }
+.ip-pub-kb-card:hover strong, .ip-pub-kb-list a:hover strong { color: var(--ip-primary); }
+.ip-pub-chips a { min-height: 2.25rem; }
+.ip-pub-chips a.is-active { background: #102245; border-color: #102245; }
+.ip-pub-choice-item span { min-height: 2.5rem; }
+.ip-pub-choice-item input:checked + span { border-color: var(--ip-primary); background: var(--pub-icon-bg); color: #102245; }
+.ip-pub-submit .btn-primary { min-height: 3rem; padding-inline: 1.5rem; }
+.ip-pub-search-box { min-height: 3rem; }
+
+/* Footer navy, penutup hero */
+.ip-pub-footer { background: #0B1832; border-top: 0; color: #B4BECD; }
+
+/* ------------------------------------------------------------------ login (v0.12) */
+.ip-signin-btn { border-radius: 10px; min-height: 3rem; }
+.ip-signin-brand {
+  justify-content: flex-start;
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(46, 163, 220, .22) 0%, rgba(46, 163, 220, 0) 60%),
+    linear-gradient(180deg, #102245 0%, #0B1832 100%);
+}
+.ip-signin-brand::before { display: none; }
+.ip-signin-brand-text { margin-top: auto; }
+.ip-signin-app::after { content: ""; display: block; width: 3rem; height: 4px; margin-top: 1rem; border-radius: 4px; background: var(--ip-yellow); }
+.ip-signin-points { list-style: none; margin: 0 0 auto; padding: 0; display: grid; gap: .875rem; color: rgba(255, 255, 255, .86); font-size: .975rem; }
+.ip-signin-points li { display: flex; align-items: center; gap: .75rem; }
+.ip-signin-points i {
+  display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem;
+  border-radius: 10px; background: rgba(255, 255, 255, .08); color: var(--ip-yellow); font-size: 1.1rem;
+}
+.ip-signin-copy { color: rgba(255, 255, 255, .7); }
+.ip-signin-panel { background: var(--rf-bg); }
+.ip-signin-form {
+  max-width: 26rem; padding: 2.25rem 2rem; border-radius: 16px;
+  background: #fff; border: 1px solid var(--rf-line);
+  box-shadow: 0 1px 2px rgba(16, 34, 69, .04), 0 16px 36px -20px rgba(16, 34, 69, .22);
+}
+@media (max-width: 991.98px) {
+  .ip-signin-points { display: none; }
+  .ip-signin-app::after { margin-top: .625rem; height: 3px; }
+  .ip-signin-panel { background: var(--rf-bg); }
+  .ip-signin-form { padding: 1.75rem 1.25rem; }
+}
+
+/* ------------------------------------------------------------------ halaman publik & login: tema gelap */
+html[data-bs-theme="dark"] .ip-pub { --pub-icon-bg: var(--ipd-surface-2); }
+html[data-bs-theme="dark"] .ip-pub-hero {
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(46, 163, 220, .14) 0%, rgba(46, 163, 220, 0) 60%),
+    linear-gradient(180deg, #0F1E3B 0%, #0B1220 100%);
+}
+html[data-bs-theme="dark"] .ip-pub-search-hero .ip-pub-search-box { background: var(--ipd-surface); color: var(--ipd-text); box-shadow: 0 0 0 1px var(--ipd-line-strong); }
+html[data-bs-theme="dark"] .ip-pub-search-hero .ip-pub-search-box:focus-within { box-shadow: 0 0 0 3px var(--ip-yellow); }
+html[data-bs-theme="dark"] .ip-pub-search-hero .ip-pub-search-box > i,
+html[data-bs-theme="dark"] .ip-pub-search-hero .ip-pub-search-box input::placeholder { color: var(--ipd-muted); }
+html[data-bs-theme="dark"] .ip-pub-hero-card { box-shadow: 0 0 0 1px var(--ipd-line); }
+html[data-bs-theme="dark"] .ip-pub-cats a > i:first-child { color: var(--ipd-accent); }
+html[data-bs-theme="dark"] .ip-pub-cats a:hover,
+html[data-bs-theme="dark"] .ip-pub-kb-card:hover,
+html[data-bs-theme="dark"] .ip-pub-kb-list a:hover { border-color: var(--ipd-accent); box-shadow: none; }
+html[data-bs-theme="dark"] .ip-pub-kb-card:hover strong,
+html[data-bs-theme="dark"] .ip-pub-kb-list a:hover strong { color: var(--ipd-accent); }
+html[data-bs-theme="dark"] .ip-pub-choice-item input:checked + span { border-color: var(--ipd-accent); color: var(--ipd-heading); }
+html[data-bs-theme="dark"] .ip-pub-chips a.is-active { background: var(--ipd-accent); border-color: var(--ipd-accent); color: #0B1220; }
+html[data-bs-theme="dark"] .ip-pub-footer { background: #08101D; border-top: 1px solid var(--ipd-line); color: var(--ipd-muted); }
+html[data-bs-theme="dark"] .ip-signin-brand {
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(46, 163, 220, .14) 0%, rgba(46, 163, 220, 0) 60%),
+    linear-gradient(180deg, #0F1E3B 0%, #0B1220 100%);
+}
+html[data-bs-theme="dark"] .ip-signin-panel { background: var(--ipd-bg); }
+html[data-bs-theme="dark"] .ip-signin-form { background: var(--ipd-surface); border-color: var(--ipd-line); box-shadow: none; }
+
 
 /* ------------------------------------------------------------------ tema gelap */
 html[data-bs-theme="dark"] {
@@ -257,3 +397,8 @@ html[data-bs-theme="dark"] .ip-st.is-closed { background: #222B3B; color: #AEB9C
 html[data-bs-theme="dark"] .ip-pri { color: var(--ipd-heading); }
 html[data-bs-theme="dark"] .ip-pri.is-danger { color: #F3978F; }
 html[data-bs-theme="dark"] .ip-pri.is-danger::before { background: #F3978F; }
+html[data-bs-theme="dark"] .ip-pub-step-n { color: #102245; }
+html[data-bs-theme="dark"] .ip-pub-search-hero { box-shadow: none; }
+html[data-bs-theme="dark"] .ip-signin-more > summary::before { background: var(--ipd-line); }
+/* Layar kecil: `.ip-pub-wrap { padding: 0 1rem }` (public.css) ikut menghapus jarak atas/bawah halaman isi. */
+@media (max-width: 575.98px) { .ip-pub-wrap.ip-pub-page { padding-top: 1.5rem; padding-bottom: 2.5rem; } }

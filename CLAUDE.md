@@ -199,5 +199,7 @@ akses push GitHub, dan catatan memory Claude (`~/.claude/projects/<folder>/memor
   `html[data-bs-theme="dark"]`) dan kompak, serta di layar 390px. Tampilan v0.11 ada di `refresh.css` (dimuat setelah
   gaya lama, sebelum theme-dark/compact; token `--rf-*`, warna IPEKA). Status tiket pakai `<TicketBadge>` (`.ip-st`),
   prioritas `<PriorityBadge>` (`.ip-pri`), jangan `badge text-bg-*` baru. Teks minimal 12px, kontras ≥ 4,5:1.
+  Halaman publik/login (v0.12) juga di `refresh.css`; di tema gelap `--ip-navy` berubah jadi warna teks terang, jadi
+  latar/teks navy pakai hex `#102245` langsung.
 - **Ikon:** hanya kelas `ri-*` yang ada di Remix Icon (dicek `tests/icons.test.ts`).
 - Perbarui `README.md` bila ada perubahan yang terlihat pengguna atau admin server.

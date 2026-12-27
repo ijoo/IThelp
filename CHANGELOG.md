@@ -2,6 +2,23 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.12.0 — 2026-12-27
+
+Halaman publik dan login didesain ulang (panduan ui-ux-pro-max, pola *help center*) dengan bahasa visual yang sama
+seperti panel v0.11: navy IPEKA dan aksen kuning.
+
+- **Beranda:** hero navy bertepi kuning. Pencarian solusi kini jadi aksi utama di hero (kotak cari besar), dan langkah
+  "Cara kerjanya" pindah ke kartu di sampingnya bersama tombol **Buat Tiket** kuning. Kategori dan artikel Basis
+  Pengetahuan memakai kartu baru dengan sorotan biru saat kursor lewat.
+- **Header publik:** menu aktif ditandai garis kuning di tepi bawah header. **Footer** navy.
+- **Halaman isi** (Buat Tiket, Basis Pengetahuan): judul dengan garis kuning, pilihan kategori dan tombol kirim lebih
+  besar (min. 40–48px).
+- **Login:** panel merek navy dengan garis kuning dan tiga poin singkat isi aplikasi; formulir di dalam kartu; tombol
+  Google 48px.
+- Perbaikan: di ponsel judul halaman isi publik menempel ke header (jarak atas hilang); di tema gelap angka langkah 1–3
+  tidak terbaca dan garis kiri "atau masuk dengan PIN admin" terlalu terang.
+- Kontras semua warna baru diuji ≥ 4,5:1; fokus keyboard terlihat di semua elemen beranda.
+
 ## 0.11.1 — 2026-12-27
 
 - `.impeccable/` (pengaturan lokal alat pemeriksa desain) dimasukkan ke `.gitignore`. Tidak ada perubahan pada aplikasi.
