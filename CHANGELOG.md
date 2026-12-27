@@ -2,6 +2,10 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.11.1 — 2026-12-27
+
+- `.impeccable/` (pengaturan lokal alat pemeriksa desain) dimasukkan ke `.gitignore`. Tidak ada perubahan pada aplikasi.
+
 ## 0.11.0 — 2026-12-27
 
 Tampilan baru panel (dirancang dengan panduan ui-ux-pro-max: pola *app shell*, gaya minimal/Swiss), tetap dengan warna
