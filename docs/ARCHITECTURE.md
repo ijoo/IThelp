@@ -207,6 +207,7 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 
 | Versi | Keputusan |
 |---|---|
+| v0.12.1 | `noNul()` di `str`/`readParams`/`formObject` (NUL → 500 di pencarian), `readPeriod` pakai `isDate()`, `logFilter` pakai `own()`/`str()` |
 | v0.12.0 | Halaman publik & login ikut `refresh.css`: beranda pola help center (hero navy + cari solusi, kartu "Cara kerjanya" + CTA kuning), menu aktif garis kuning, footer navy; panel merek login dengan poin fitur dan form berkartu |
 | v0.11.0 | Tampilan baru `refresh.css` (sidebar navy + aksen kuning IPEKA, topbar avatar, `TicketBadge`/`PriorityBadge` soft, tabel tiket jadi kartu di ponsel, fokus keyboard) |
 | v0.10.2 | Tautan Tiket Saya setelah login Google: `src/lib/next.ts` (`safeNext` + `/admin/my-tickets`), `requireStaff(path, back)`, `?next=` di halaman login |

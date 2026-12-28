@@ -101,7 +101,9 @@ ada di JS biasa di `public/assets/js/*.js` (dibundel ke `app.js` oleh `scripts/c
   `setReopen({ modal: '#id', data, error })` lalu render `<span hidden data-reopen=...>` (contoh: `users/page.tsx`).
 - **Halaman** memanggil `await requireStaff('/admin/xxx')` di awal.
 - **Isian dari URL/form:** cek kunci objek dengan `own(OBJ, key)`, jangan `key in OBJ` (lolos untuk `constructor`,
-  `toString`). Id lewat `int()` (di luar rentang integer = 0). Form dengan textarea panjang diberi
+  `toString`). Id lewat `int()` (di luar rentang integer = 0). Karakter NUL dibuang di `readParams`, `formObject`, dan
+  `str()` (PostgreSQL menolaknya); rute yang membaca `searchParams` langsung harus lewat `str()`. Tanggal dari isian
+  dicek `isDate()` (tanggal yang benar-benar ada), bukan regex pola saja. Form dengan textarea panjang diberi
   `data-draft="kunci"` + `data-draft-restore` saat ada reopen: cookie reopen dipotong `fitCookie` (maks ±3,6 KB),
   isi utuh dipulihkan dari sessionStorage.
 - **Peran:**

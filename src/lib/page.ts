@@ -1,7 +1,7 @@
 // Bantuan halaman: parameter URL, alamat kembali setelah POST, dan versi aset.
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
-import { int, str } from './util';
+import { int, noNul, str } from './util';
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export type Params = Record<string, string | undefined>;
@@ -9,7 +9,10 @@ export type Params = Record<string, string | undefined>;
 export async function readParams(sp: SearchParams): Promise<Params> {
   const raw = await sp;
   const out: Params = {};
-  for (const [k, v] of Object.entries(raw)) out[k] = Array.isArray(v) ? v[0] : v;
+  for (const [k, v] of Object.entries(raw)) {
+    const one = Array.isArray(v) ? v[0] : v;
+    out[k] = typeof one === 'string' ? noNul(one) : one;
+  }
   return out;
 }
 

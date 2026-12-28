@@ -3,11 +3,10 @@
 // memakai resolved_at.
 import { all, one } from './db';
 import { TICKET_CHANNELS } from './config';
-import { own } from './util';
+import { isDate, own } from './util';
 
 export type Period = { from: string; to: string; preset: string; label: string };
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function iso(d: Date): string {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -21,7 +20,8 @@ export const PRESETS: Record<string, string> = {
 /** Periode dari query string (preset menang; kosong = from/to). Bawaan: 30 hari terakhir. Rentang maks. 3 tahun. */
 export function readPeriod(p: Record<string, string | undefined>, now = new Date()): Period {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (!own(PRESETS, p.preset) && p.from && p.to && ISO.test(p.from) && ISO.test(p.to)) {
+  // isDate: tanggal yang benar-benar ada (2026-02-30 / 2026-13-45 ditolak), bukan hanya polanya; kalau tidak, query ?::date gagal (500).
+  if (!own(PRESETS, p.preset) && p.from && p.to && isDate(p.from) && isDate(p.to)) {
     let [from, to] = [p.from, p.to];
     if (from > to) [from, to] = [to, from];
     const min = iso(new Date(new Date(to + 'T00:00:00').getTime() - 3 * 366 * 86400000));

@@ -3,7 +3,7 @@
 // berjalan), jadi catatan tetap tersimpan walau transaksi pemanggilnya dibatalkan.
 import { actor } from './ctx';
 import { numbered, pool } from './db';
-import { own } from './util';
+import { own, str } from './util';
 
 export type LogLevel = 'info' | 'warning' | 'error';
 
@@ -66,9 +66,9 @@ export type LogRow = { id: number; at: string; level: LogLevel; source: string; 
 
 export function logFilter(p: Record<string, string | undefined>): LogFilter {
   return {
-    level: LOG_LEVELS[(p.level ?? '') as LogLevel] || p.level === 'problem' ? String(p.level) : '',
+    level: own(LOG_LEVELS, p.level) || p.level === 'problem' ? String(p.level) : '',
     source: own(LOG_SOURCES, p.source) ? String(p.source) : '',
-    q: String(p.q ?? '').trim().slice(0, 100),
+    q: str(p.q).trim().slice(0, 100),
     days: [1, 7, 30, 180].includes(Number(p.days)) ? Number(p.days) : 0,
   };
 }

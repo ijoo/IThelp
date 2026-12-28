@@ -2,6 +2,19 @@
 
 Semua perubahan IThelp (IT Helpdesk). Format: `## X.Y.Z — YYYY-MM-DD`, terbaru di atas.
 
+## 0.12.1 — 2026-12-28
+
+Perbaikan hasil review kode.
+
+- **Karakter NUL di isian membuat error 500.** Mengetik/menempel karakter NUL (`%00`) di kotak cari Tiket, Basis
+  Pengetahuan (panel dan halaman publik `/kb`, bisa tanpa login), Tiket Saya, Log, dan ekspor Log membuat halaman
+  error, karena PostgreSQL menolak karakter itu. Kini NUL dibuang di semua pembaca isian (URL dan form), jadi juga
+  tidak bisa masuk ke judul/uraian tiket.
+- **Laporan dengan tanggal yang tidak ada membuat error 500.** Periode khusus seperti `2026-02-30` atau `2026-13-45`
+  (dari URL yang diketik/diubah) di Laporan dan Unduh CSV kini jatuh ke periode bawaan (30 hari terakhir).
+- Filter level di Log tidak lagi menerima nama bawaan objek (`?level=constructor`).
+- Tes baru untuk ketiga hal di atas.
+
 ## 0.12.0 — 2026-12-27
 
 Halaman publik dan login didesain ulang (panduan ui-ux-pro-max, pola *help center*) dengan bahasa visual yang sama

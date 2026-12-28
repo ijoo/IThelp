@@ -1,12 +1,13 @@
 // Membaca kiriman form (termasuk nama bersarang "item[label]") dan memeriksa CSRF + asal permintaan.
 import { REQUESTER_DENIED, appUrl, getSession, safeEqual, type Session } from './auth';
 import type { Row } from './db';
+import { noNul } from './util';
 
 /** FormData -> objek. "item[label]" menjadi { item: { label } }, "ids[]" menjadi array. */
 export function formObject(fd: FormData): Row {
   const out: Row = {};
   for (const [key, val] of fd.entries()) {
-    const v = typeof val === 'string' ? val : val;
+    const v = typeof val === 'string' ? noNul(val) : val;
     const m = key.match(/^([^[\]]+)\[([^[\]]*)\]$/);
     if (!m) {
       out[key] = v;

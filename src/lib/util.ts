@@ -28,7 +28,12 @@ export function own(obj: object, key: unknown): boolean {
 }
 
 export function str(v: unknown): string {
-  return v === null || v === undefined ? '' : String(v);
+  return v === null || v === undefined ? '' : noNul(String(v));
+}
+
+/** Buang karakter NUL: PostgreSQL menolaknya di kolom/parameter teks (error 500 bila ikut ke query). */
+export function noNul(s: string): string {
+  return s.includes('\u0000') ? s.replace(/\u0000/g, '') : s;
 }
 
 /** Bilangan bulat dari isian. Di luar rentang integer PostgreSQL (±2^31) = 0, supaya id/URL asal-asalan
